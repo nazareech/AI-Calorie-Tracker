@@ -1,9 +1,12 @@
 package com.nazareech.nutrikey.shared.di
 
+import com.nazareech.nutrikey.shared.data.repository.ChatRepository
 import com.nazareech.nutrikey.shared.data.repository.MealRepository
 import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
 import com.nazareech.nutrikey.shared.data.repository.WaterRepository
 import com.nazareech.nutrikey.shared.data.repository.WeightRepository
+import com.nazareech.nutrikey.shared.domain.chat.AiToolExecutor
+import com.nazareech.nutrikey.shared.domain.chat.ChatContextBuilder
 import com.nazareech.nutrikey.shared.domain.usecase.AnalyzeMealPhotoUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.AnalyzeMealTextUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.DeleteMealUseCase
@@ -13,6 +16,8 @@ import com.nazareech.nutrikey.shared.domain.usecase.ObserveDailySummaryUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.OnboardingProfileUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.SaveMealUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.SaveUserProfileUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.SendChatMessageUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.UndoChatActionUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.WaterTrackingUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.WeightTrackingUseCase
 import org.koin.core.module.Module
@@ -24,6 +29,7 @@ val sharedDomainModule: Module = module {
     single { WaterRepository(get()) }
     single { WeightRepository(get()) }
     single { UserProfileRepository(get(), get(), get()) }
+    single { ChatRepository(get(), get()) }
 
     // Meal UseCases (4 input modes + Save/Delete)
     factory { AnalyzeMealPhotoUseCase(get(), get(), get(), get()) }
@@ -39,4 +45,10 @@ val sharedDomainModule: Module = module {
     factory { LogWeightUseCase(get(), get(), get(), get(), get(), get()) }
     factory { WeightTrackingUseCase(get(), get(), get()) }
     factory { ObserveDailySummaryUseCase(get(), get(), get(), get(), get(), get()) }
+
+    // AI Chat & Function Calling (Phase 4.1)
+    factory { ChatContextBuilder(get(), get(), get(), get(), get()) }
+    factory { AiToolExecutor(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { SendChatMessageUseCase(get(), get(), get(), get(), get(), get(), get()) }
+    factory { UndoChatActionUseCase(get(), get()) }
 }
