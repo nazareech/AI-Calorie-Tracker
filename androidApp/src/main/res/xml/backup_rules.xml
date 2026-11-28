@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="root" path="." />
+    <exclude domain="sharedpref" path="nutrikey_secure_vault.xml" />
+    <exclude domain="sharedpref" path="nutrikey_tink_keyset.xml" />
 </full-backup-content>
