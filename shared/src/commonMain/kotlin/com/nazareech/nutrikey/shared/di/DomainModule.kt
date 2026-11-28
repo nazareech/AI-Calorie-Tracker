@@ -1,6 +1,7 @@
 package com.nazareech.nutrikey.shared.di
 
 import com.nazareech.nutrikey.shared.data.repository.ChatRepository
+import com.nazareech.nutrikey.shared.data.repository.DailyActivityRepository
 import com.nazareech.nutrikey.shared.data.repository.MealRepository
 import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
 import com.nazareech.nutrikey.shared.data.repository.WaterRepository
@@ -19,6 +20,7 @@ import com.nazareech.nutrikey.shared.domain.usecase.OnboardingProfileUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.SaveMealUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.SaveUserProfileUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.SendChatMessageUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.SyncDailyActivityUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.UndoChatActionUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.WaterTrackingUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.WeightTrackingUseCase
@@ -35,6 +37,7 @@ val sharedDomainModule: Module = module {
     single { UserProfileRepository(get(), get(), get()) }
     single { ChatRepository(get(), get()) }
     single { WeeklyReportRepository(get(), get()) }
+    single { DailyActivityRepository(get()) }
 
     // Meal UseCases (4 input modes + Save/Delete)
     factory { AnalyzeMealPhotoUseCase(get(), get(), get(), get()) }
@@ -61,4 +64,7 @@ val sharedDomainModule: Module = module {
     factory { WeeklyStatsAggregator(get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { GenerateWeeklyReportUseCase(get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { WeeklyReportViewModel(get(), get(), get(), get(), get(), get()) }
+
+    // Fitness / Activity Sync (Phase 5.1)
+    factory { SyncDailyActivityUseCase(get(), get(), get()) }
 }

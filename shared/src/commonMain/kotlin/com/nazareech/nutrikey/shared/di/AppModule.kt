@@ -1,6 +1,7 @@
 package com.nazareech.nutrikey.shared.di
 
 import com.nazareech.nutrikey.shared.core.NutriKeyJson
+import com.nazareech.nutrikey.shared.core.fitness.StepCounterDailyOffsetCalculator
 import com.nazareech.nutrikey.shared.core.localization.AppLanguageManager
 import com.nazareech.nutrikey.shared.core.localization.LocalizedStringsProvider
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
@@ -19,6 +20,7 @@ val sharedCoreModule: Module = module {
     single<Json> { NutriKeyJson }
     single<DateTimeProvider> { SystemDateTimeProvider() }
     single<IdGenerator> { UuidIdGenerator() }
+    single { StepCounterDailyOffsetCalculator() }
     single { NutritionCalculator() }
     single { LocalizedStringsProvider() }
     single { AppLanguageManager(get(), get(), get()) }
