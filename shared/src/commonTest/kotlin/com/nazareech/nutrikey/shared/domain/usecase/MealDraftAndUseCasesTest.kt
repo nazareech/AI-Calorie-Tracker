@@ -210,18 +210,36 @@ class MealDraftAndUseCasesTest {
         val ingredients = linkedMapOf<String, MutableList<MealIngredientEntity>>()
         private val revision = MutableStateFlow(0)
 
-        override suspend fun upsertMeal(meal: MealEntryEntity) {
+        override suspend fun insertMealOrIgnore(meal: MealEntryEntity): Long {
             if (failNextInsert) {
                 failNextInsert = false
                 throw IllegalStateException("Simulated Room write error")
             }
+            if (meals.containsKey(meal.id)) return -1L
             meals[meal.id] = meal
             revision.value++
+            return 1L
+        }
+
+        override suspend fun updateMeal(meal: MealEntryEntity): Int {
+            if (failNextInsert) {
+                failNextInsert = false
+                throw IllegalStateException("Simulated Room write error")
+            }
+            if (!meals.containsKey(meal.id)) return 0
+            meals[meal.id] = meal
+            revision.value++
+            return 1
+        }
+
+        override suspend fun upsertMeal(meal: MealEntryEntity) {
+            if (insertMealOrIgnore(meal) == -1L) {
+                updateMeal(meal)
+            }
         }
 
         override suspend fun upsertMeals(meals: List<MealEntryEntity>) {
-            meals.forEach { this.meals[it.id] = it }
-            revision.value++
+            meals.forEach { upsertMeal(it) }
         }
 
         override suspend fun upsertIngredients(ingredients: List<MealIngredientEntity>) {

@@ -247,6 +247,13 @@ class AppDatabaseDaoTest {
         assertEquals(2, dayMeals[0].ingredients.size)
         assertEquals(1, dayMeals[1].ingredients.size)
 
+        // Updating existing meal via upsertMeal must NOT cascade-delete its meal_ingredients.
+        mealDao.upsertMeal(breakfast.copy(dishName = "Oatmeal with banana (updated)", totalCalories = 450))
+        val updatedBreakfast = requireNotNull(mealDao.getMealWithIngredientsById("meal-1"))
+        assertEquals("Oatmeal with banana (updated)", updatedBreakfast.meal.dishName)
+        assertEquals(450, updatedBreakfast.meal.totalCalories)
+        assertEquals(2, updatedBreakfast.ingredients.size)
+
         // Delete breakfast -> its 2 ingredients must cascade-delete while lunch's ingredient stays.
         mealDao.deleteMealById("meal-1")
 
@@ -436,6 +443,13 @@ class AppDatabaseDaoTest {
         assertEquals("fp-2", friendProgress.id)
         assertNull(friendProgress.caloriesConsumed)
         assertEquals(91.0, friendProgress.caloriesPercent, 0.001)
+
+        // Updating existing friend via upsertFriend must NOT cascade-delete friend_daily_progress.
+        friendDao.upsertFriend(
+            FriendEntity("pub_friend_1", "Oleh Updated", shareExactNumbers = true, addedAt = 1_000L),
+        )
+        assertEquals("Oleh Updated", friendDao.getFriendByPublicKey("pub_friend_1")?.displayName)
+        assertEquals(1, friendDao.getAllDailyProgressForFriend("pub_friend_1").size)
 
         // Deleting friend must cascade-delete friend_daily_progress rows.
         friendDao.deleteFriendByPublicKey("pub_friend_1")

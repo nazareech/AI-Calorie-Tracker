@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.nazareech.nutrikey.shared.data.local.entity.DailyMealAggregate
 import com.nazareech.nutrikey.shared.data.local.entity.MealDayTotals
 import com.nazareech.nutrikey.shared.data.local.entity.MealEntryEntity
@@ -15,11 +16,29 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MealDao {
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertMeal(meal: MealEntryEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMealOrIgnore(meal: MealEntryEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsertMeals(meals: List<MealEntryEntity>)
+    @Update
+    suspend fun updateMeal(meal: MealEntryEntity): Int
+
+    /**
+     * Safe parent-table upsert (`INSERT OR IGNORE` -> `UPDATE`) that never triggers
+     * SQLite's `REPLACE` delete step and therefore preserves child `meal_ingredients`.
+     */
+    @Transaction
+    suspend fun upsertMeal(meal: MealEntryEntity) {
+        if (insertMealOrIgnore(meal) == -1L) {
+            updateMeal(meal)
+        }
+    }
+
+    @Transaction
+    suspend fun upsertMeals(meals: List<MealEntryEntity>) {
+        for (meal in meals) {
+            upsertMeal(meal)
+        }
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertIngredients(ingredients: List<MealIngredientEntity>)

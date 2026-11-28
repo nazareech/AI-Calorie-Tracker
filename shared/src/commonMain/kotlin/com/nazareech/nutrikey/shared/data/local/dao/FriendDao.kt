@@ -4,7 +4,8 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
+import androidx.room.Transaction
+import androidx.room.Update
 import com.nazareech.nutrikey.shared.data.local.entity.FriendDailyProgressEntity
 import com.nazareech.nutrikey.shared.data.local.entity.FriendEntity
 import kotlinx.coroutines.flow.Flow
@@ -12,11 +13,29 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface FriendDao {
 
-    @Upsert
-    suspend fun upsertFriend(friend: FriendEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertFriendOrIgnore(friend: FriendEntity): Long
 
-    @Upsert
-    suspend fun upsertFriends(friends: List<FriendEntity>)
+    @Update
+    suspend fun updateFriend(friend: FriendEntity): Int
+
+    /**
+     * Safe parent-table upsert (`INSERT OR IGNORE` -> `UPDATE`) that never triggers
+     * SQLite's `REPLACE` delete step and therefore preserves child `friend_daily_progress`.
+     */
+    @Transaction
+    suspend fun upsertFriend(friend: FriendEntity) {
+        if (insertFriendOrIgnore(friend) == -1L) {
+            updateFriend(friend)
+        }
+    }
+
+    @Transaction
+    suspend fun upsertFriends(friends: List<FriendEntity>) {
+        for (friend in friends) {
+            upsertFriend(friend)
+        }
+    }
 
     @Query("SELECT * FROM friends ORDER BY display_name ASC")
     fun observeFriends(): Flow<List<FriendEntity>>
