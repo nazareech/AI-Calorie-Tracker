@@ -3,4 +3,23 @@
     <string name="app_name">NutriKey</string>
     <string name="bootstrap_subtitle">Локальний AI-трекер калорій та харчування</string>
     <string name="bootstrap_platform_label">Платформа: %1$s</string>
+
+    <!-- Navigation Tabs -->
+    <string name="tab_dashboard">Дашборд</string>
+    <string name="tab_assistant">AI-чат</string>
+    <string name="tab_progress">Прогрес</string>
+    <string name="tab_friends">Друзі</string>
+    <string name="tab_settings">Налаштування</string>
+
+    <!-- Language Picker -->
+    <string name="settings_language_title">Мова інтерфейсу</string>
+    <string name="language_uk">Українська</string>
+    <string name="language_en">English</string>
+    <string name="language_pl">Polski</string>
+
+    <!-- Common Actions -->
+    <string name="action_save">Зберегти</string>
+    <string name="action_cancel">Скасувати</string>
+    <string name="action_retry">Повторити</string>
+    <string name="action_undo">Скасувати дію</string>
 </resources>

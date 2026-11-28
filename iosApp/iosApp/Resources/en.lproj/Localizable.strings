@@ -3,3 +3,19 @@
 "bootstrap_platform_label" = "Running on %@";
 "widget_display_name" = "Daily Progress";
 "widget_description" = "Track daily calories, macros, and water intake.";
+
+"tab_dashboard" = "Dashboard";
+"tab_assistant" = "Assistant";
+"tab_progress" = "Progress";
+"tab_friends" = "Friends";
+"tab_settings" = "Settings";
+
+"settings_language_title" = "App Language";
+"language_uk" = "Українська";
+"language_en" = "English";
+"language_pl" = "Polski";
+
+"action_save" = "Save";
+"action_cancel" = "Cancel";
+"action_retry" = "Retry";
+"action_undo" = "Undo";
