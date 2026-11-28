@@ -34,6 +34,7 @@ class LogWeightUseCase(
         weightKg: Double,
         date: String = dateTimeProvider.todayIsoDate(),
         note: String? = null,
+        treatAsCurrentIfLatest: Boolean = false,
     ): Result<LogWeightResult> {
         val normalizedDate = validateIsoDate(date).getOrElse { return Result.failure(it) }
         if (!weightKg.isFinite() ||
@@ -66,7 +67,7 @@ class LogWeightUseCase(
                 val latestAfterInsert = weightRepository.getLatest()
                 val isLatestInLog = latestAfterInsert?.id == entry.id
                 val isBackdatedBeforeTodayWithNoPriorLogs =
-                    previousLatest == null && parsedEntryDate < today
+                    !treatAsCurrentIfLatest && previousLatest == null && parsedEntryDate < today
                 val shouldRecalculate = isLatestInLog && !isBackdatedBeforeTodayWithNoPriorLogs
 
                 if (!shouldRecalculate) {
