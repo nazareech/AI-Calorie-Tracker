@@ -4,6 +4,7 @@
 build/
 **/build/
 !gradle/wrapper/gradle-wrapper.jar
+gradle/gradle-daemon-jvm.properties
 captures/
 .cxx/
 .externalNativeBuild/

@@ -11,6 +11,10 @@ plugins {
 }
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     android {
         namespace = "com.nazareech.nutrikey.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -20,7 +24,9 @@ kotlin {
             jvmTarget.set(JvmTarget.JVM_17)
         }
 
-        withHostTest {}
+        withHostTest {
+            isReturnDefaultValues = true
+        }
     }
 
     val sharedXcFramework = XCFramework("Shared")
@@ -68,6 +74,14 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
             implementation(libs.koin.test)
+        }
+
+        getByName("androidHostTest").dependencies {
+            implementation(libs.junit)
+            implementation(libs.wasm.sqlite.driver)
+            implementation(libs.wasm.sqlite.embedder.chicory)
+            implementation(libs.wasm.sqlite.binary.aot)
+            implementation(libs.chicory.runtime)
         }
     }
 }

@@ -25,6 +25,9 @@ ktor = "3.1.0"
 koin = "4.2.2"
 
 junit = "4.13.2"
+wasm-sqlite-driver = "0.1-beta03"
+wasm-sqlite-binary = "0.7"
+chicory = "1.2.1"
 
 [libraries]
 # KotlinX
@@ -77,6 +80,10 @@ androidx-glance-material3 = { module = "androidx.glance:glance-material3", versi
 
 # Testing
 junit = { module = "junit:junit", version.ref = "junit" }
+wasm-sqlite-driver = { module = "at.released.wasm-sqlite-driver:sqlite-driver", version.ref = "wasm-sqlite-driver" }
+wasm-sqlite-embedder-chicory = { module = "at.released.wasm-sqlite-driver:sqlite-embedder-chicory", version.ref = "wasm-sqlite-driver" }
+wasm-sqlite-binary-aot = { module = "at.released.wasm-sqlite-driver:sqlite-android-wasm-emscripten-icu-aot-349", version.ref = "wasm-sqlite-binary" }
+chicory-runtime = { module = "com.dylibso.chicory:runtime", version.ref = "chicory" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
