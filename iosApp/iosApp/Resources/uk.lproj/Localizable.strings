@@ -3,3 +3,19 @@
 "bootstrap_platform_label" = "Платформа: %@";
 "widget_display_name" = "Денний прогрес";
 "widget_description" = "Відстежуйте калорії, БЖВ та воду протягом дня.";
+
+"tab_dashboard" = "Дашборд";
+"tab_assistant" = "AI-чат";
+"tab_progress" = "Прогрес";
+"tab_friends" = "Друзі";
+"tab_settings" = "Налаштування";
+
+"settings_language_title" = "Мова інтерфейсу";
+"language_uk" = "Українська";
+"language_en" = "English";
+"language_pl" = "Polski";
+
+"action_save" = "Зберегти";
+"action_cancel" = "Скасувати";
+"action_retry" = "Повторити";
+"action_undo" = "Скасувати дію";

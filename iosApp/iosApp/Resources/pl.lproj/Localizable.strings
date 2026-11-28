@@ -3,3 +3,19 @@
 "bootstrap_platform_label" = "Platforma: %@";
 "widget_display_name" = "Dzienny postęp";
 "widget_description" = "Śledź dzienne kalorie, makroskładniki i wodę.";
+
+"tab_dashboard" = "Pulpit";
+"tab_assistant" = "Asystent";
+"tab_progress" = "Postępy";
+"tab_friends" = "Znajomi";
+"tab_settings" = "Ustawienia";
+
+"settings_language_title" = "Język aplikacji";
+"language_uk" = "Українська";
+"language_en" = "English";
+"language_pl" = "Polski";
+
+"action_save" = "Zapisz";
+"action_cancel" = "Anuluj";
+"action_retry" = "Ponów";
+"action_undo" = "Cofnij";
