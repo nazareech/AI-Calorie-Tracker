@@ -1,6 +1,7 @@
 package com.nazareech.nutrikey.shared.core.crypto
 
 import com.nazareech.nutrikey.shared.core.AppConfig
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -37,7 +38,7 @@ import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosSecureKeyStorage : SecureKeyStorage {
 
     override suspend fun putSecret(slot: SecretSlot, value: SecretValue): Result<Unit> {
