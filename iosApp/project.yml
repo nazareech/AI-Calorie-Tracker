@@ -4,10 +4,6 @@ options:
   deploymentTarget:
     iOS: "16.0"
   developmentLanguage: en
-  knownRegions:
-    - en
-    - uk
-    - pl
   createIntermediateGroups: true
   groupSortPosition: top
 
