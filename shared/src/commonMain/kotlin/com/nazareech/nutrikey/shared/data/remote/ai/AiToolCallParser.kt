@@ -1,10 +1,17 @@
 package com.nazareech.nutrikey.shared.data.remote.ai
 
+import com.nazareech.nutrikey.shared.core.NutriKeyJson
 import com.nazareech.nutrikey.shared.domain.model.AiProviderType
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class AiToolCallParser(
     private val sanitizer: JsonResponseSanitizer = JsonResponseSanitizer(),
+    private val json: Json = NutriKeyJson,
 ) {
     @Serializable
     private data class LogMealArgs(
@@ -69,5 +76,33 @@ class AiToolCallParser(
                     reason = "Unknown AI tool requested: $toolName",
                 ),
             )
+        }
+
+    fun encodeArgumentsToJsonObject(call: AiToolCall): JsonObject =
+        when (call) {
+            is AiToolCall.LogMeal -> buildJsonObject {
+                put("mealType", call.mealType)
+                put("dishName", call.dishName)
+                put("totalCalories", call.totalCalories)
+                put("proteinGrams", call.proteinGrams)
+                put("fatGrams", call.fatGrams)
+                put("carbsGrams", call.carbsGrams)
+                put(
+                    "ingredients",
+                    json.encodeToJsonElement(
+                        ListSerializer(AnalyzedIngredient.serializer()),
+                        call.ingredients,
+                    ),
+                )
+            }
+
+            is AiToolCall.LogWater -> buildJsonObject {
+                put("amountMl", call.amountMl)
+            }
+
+            is AiToolCall.LogWeight -> buildJsonObject {
+                put("weightKg", call.weightKg)
+                if (call.note != null) put("note", call.note)
+            }
         }
 }
