@@ -1,0 +1,5 @@
+"app_name" = "NutriKey";
+"bootstrap_subtitle" = "Local-First AI Calorie & Nutrition Tracker";
+"bootstrap_platform_label" = "Running on %@";
+"widget_display_name" = "Daily Progress";
+"widget_description" = "Track daily calories, macros, and water intake.";

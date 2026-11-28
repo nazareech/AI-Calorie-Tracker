@@ -1,0 +1,5 @@
+"app_name" = "NutriKey";
+"bootstrap_subtitle" = "Lokalny tracker kalorii i żywienia z AI";
+"bootstrap_platform_label" = "Platforma: %@";
+"widget_display_name" = "Dzienny postęp";
+"widget_description" = "Śledź dzienne kalorie, makroskładniki i wodę.";

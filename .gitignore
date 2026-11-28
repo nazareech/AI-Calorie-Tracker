@@ -29,7 +29,8 @@ local.properties
 *.iws
 out/
 
-# iOS / Xcode
+# iOS / Xcode (generated via XcodeGen on macOS from iosApp/project.yml)
+iosApp/*.xcodeproj/
 DerivedData/
 Pods/
 xcuserdata/

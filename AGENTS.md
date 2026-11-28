@@ -75,7 +75,8 @@
 
 * **Тонкий UI-шар:** Composable-екрани та SwiftUI View не містять бізнес-логіки, формул БЖВ чи прямих запитів до Room/Ktor — вони лише рендерять стан із спільного ViewModel та передають інтенти користувача.
 * **Android:** Дотримуватися Material 3, runtime-дозволів (`CAMERA`, `ACTIVITY_RECOGNITION`, `POST_NOTIFICATIONS` для API 33+, Health Connect permissions) та підтримувати навігацію за Deep Links (`nutrikey://dashboard`, `nutrikey://add-meal?mode=photo`, `nutrikey://update-progress`, `nutrikey://weekly-report/generate`, `nutrikey://friend`).
-* **iOS:** Дотримуватися Human Interface Guidelines, налаштувати App Group (`group.com.nutrikey.shared`) між `iosApp` та `NutriKeyWidgetExtension`, додати всі необхідні ключі в `Info.plist` (`NSCameraUsageDescription`, `NSHealthShareUsageDescription`, `NSMotionUsageDescription`, URL scheme `nutrikey`).
+* **iOS:** Дотримуватися Human Interface Guidelines, налаштувати App Group (`group.com.nazareech.nutrikey.shared`) між `iosApp` та `NutriKeyWidgetExtension`, додати всі необхідні ключі в `Info.plist` (`NSCameraUsageDescription`, `NSHealthShareUsageDescription`, `NSMotionUsageDescription`, URL scheme `nutrikey`).
+* **Конфігурація iOS-проєкту (`XcodeGen`, без CocoaPods):** Конфігурація таргетів (`iosApp`, `NutriKeyWidgetExtension`), файлів `.swift`, App Groups і build phases описується декларативно у `iosApp/project.yml` для генерації `.xcodeproj` на macOS через `xcodegen generate`. Не використовувати CocoaPods; зв'язку між `:shared` та `iosApp` налаштовувати виключно через `:shared:embedAndSignAppleFrameworkForXcode` / `XCFramework`.
 
 ## 4. Git Workflow, стратегія гілок та Conventional Commits
 
@@ -196,7 +197,14 @@ Refs: FR-3, FR-4, FR-5, Phase 2
 ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
 ```
 
-*Якщо агент працює в Linux-середовищі без macOS/Xcode:* обов'язково виконувати `:shared:jvmTest` / `:shared:testDebugUnitTest` та `:androidApp:assembleDebug`, а для `iosMain` і `iosApp` проводити ретельну статичну перевірку відповідності `expect`/`actual` сигнатур, SKIE-сумісності та Swift-синтаксису, явно повідомляючи користувача, що iOS-збірка потребує фінальної перевірки на macOS.
+### Обмеження Windows-хосту (середовище без macOS / Xcode)
+
+Оскільки поточна розробка ведеться на Windows без macOS та Xcode:
+
+* **Заборонено запускати** `xcodebuild`, `pod install`, `compileKotlinIos*`, `:shared:linkDebugFrameworkIos*` та `:shared:allTests` (оскільки `allTests` підтягує iOS-тести й завантаження Kotlin/Native на Windows).
+* **Заборонено використовувати CocoaPods:** інтеграція `:shared` з `iosApp` виконується виключно через `:shared:embedAndSignAppleFrameworkForXcode` / `XCFramework` і декларативний `iosApp/project.yml` (`XcodeGen`).
+* **Обов'язкова верифікація на Windows:** виконувати `./gradlew :shared:testAndroidHostTest`, `./gradlew :androidApp:assembleDebug` і `./gradlew :androidApp:lintDebug`.
+* **Статична перевірка та маркування iOS-коду:** для `iosMain` та `iosApp` проводити ретельну статичну перевірку відповідності `expect`/`actual` сигнатур, SKIE-сумісності, `XcodeGen`-схеми (`iosApp/project.yml`) і Swift-синтаксису, а у кожному звіті явно позначати код `iosMain` та `iosApp` тегом **`[Unverified on macOS]`**.
 
 ## 6. Обов'язкове покриття тестами (`commonTest`)
 
@@ -213,6 +221,8 @@ Refs: FR-3, FR-4, FR-5, Phase 2
 ## 7. Чорний список дій (Strict "Do NOT")
 
 * **НЕ** додавай залежності Compose Multiplatform (`org.jetbrains.compose`) для UI.
+* **НЕ** підключай CocoaPods та **НЕ** запускай `xcodebuild`, `pod install` або `compileKotlinIos*` на Windows-хості.
+* **НЕ** редагуй `project.pbxproj` вручну — описуй таргети, файли та App Groups у `iosApp/project.yml` (`XcodeGen`).
 * **НЕ** змінюй схему Room БД без оновлення ER-діаграми в `TECHNICAL_SPECIFICATION.md` та коректної версії/міграції.
 * **НЕ** ігноруй падаючі тести та **НЕ** видаляй/спрощуй асерти, щоб «підігнати» тест під баг.
 * **НЕ** виконуй мережеві виклики у `WeeklyReminderWorker` чи `WeeklyReportPromptWorker`.

@@ -1053,7 +1053,7 @@ sequenceDiagram
 AI-агент повинен реалізовувати проєкт послідовно за фазами, перевіряючи збірку (`./gradlew :shared:allTests` та збірку Android/iOS) після завершення кожної фази.
 
 ### Phase 1: Каркас KMP, Room KMP та Доменне ядро
-- [ ] Ініціалізувати мультимодульний проєкт KMP (`shared`, `androidApp`, `iosApp`) із підключенням **Touchlab SKIE**, **Room KMP**, **Ktor**, **Koin**, `kotlinx.serialization`, `kotlinx-datetime`.
+- [x] Ініціалізувати мультимодульний проєкт KMP (`shared`, `androidApp`, `iosApp`) із підключенням **Touchlab SKIE**, **Room KMP**, **Ktor**, **Koin**, `kotlinx.serialization`, `kotlinx-datetime`.
 - [ ] Реалізувати всі сутності Room (включно з полями `progress_tracking_enabled`, `weekly_reminder_*`, `weekly_report_prompt_*` у `UserProfile`), DAO та `AppDatabase` згідно з ER-діаграмою (Розділ 4).
 - [ ] Реалізувати `NutritionCalculator` (Міффлін — Сан-Жеор, TDEE, цілі, БЖВ, норма води) та покрити юніт-тестами у `commonTest`.
 - [ ] Реалізувати `expect/actual SecureKeyStorage` (Keystore / Keychain) та систему локалізації (`uk`, `en`, `pl`).
