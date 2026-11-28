@@ -1,0 +1,118 @@
+package com.nazareech.nutrikey.shared.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import com.nazareech.nutrikey.shared.data.local.entity.DailyMealAggregate
+import com.nazareech.nutrikey.shared.data.local.entity.DailyNutritionSummary
+import com.nazareech.nutrikey.shared.data.local.entity.MealEntryEntity
+import com.nazareech.nutrikey.shared.data.local.entity.MealIngredientEntity
+import com.nazareech.nutrikey.shared.data.local.entity.MealWithIngredients
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface MealDao {
+
+    @Upsert
+    suspend fun upsertMeal(meal: MealEntryEntity)
+
+    @Upsert
+    suspend fun upsertMeals(meals: List<MealEntryEntity>)
+
+    @Upsert
+    suspend fun upsertIngredients(ingredients: List<MealIngredientEntity>)
+
+    @Query("DELETE FROM meal_ingredients WHERE meal_entry_id = :mealEntryId")
+    suspend fun deleteIngredientsByMealId(mealEntryId: String)
+
+    @Transaction
+    suspend fun insertMealWithIngredients(
+        meal: MealEntryEntity,
+        ingredients: List<MealIngredientEntity>,
+    ) {
+        upsertMeal(meal)
+        deleteIngredientsByMealId(meal.id)
+        if (ingredients.isNotEmpty()) {
+            upsertIngredients(ingredients)
+        }
+    }
+
+    @Transaction
+    @Query("SELECT * FROM meal_entries WHERE date = :date ORDER BY timestamp ASC")
+    fun observeMealsWithIngredientsByDate(date: String): Flow<List<MealWithIngredients>>
+
+    @Transaction
+    @Query("SELECT * FROM meal_entries WHERE date = :date ORDER BY timestamp ASC")
+    suspend fun getMealsWithIngredientsByDate(date: String): List<MealWithIngredients>
+
+    @Transaction
+    @Query("SELECT * FROM meal_entries WHERE id = :id LIMIT 1")
+    suspend fun getMealWithIngredientsById(id: String): MealWithIngredients?
+
+    @Query("SELECT * FROM meal_entries WHERE date BETWEEN :startDate AND :endDate ORDER BY date ASC, timestamp ASC")
+    suspend fun getMealsByDateRange(startDate: String, endDate: String): List<MealEntryEntity>
+
+    @Query("SELECT * FROM meal_ingredients WHERE meal_entry_id = :mealEntryId")
+    suspend fun getIngredientsByMealId(mealEntryId: String): List<MealIngredientEntity>
+
+    @Query("SELECT * FROM meal_entries ORDER BY date ASC, timestamp ASC")
+    suspend fun getAllMeals(): List<MealEntryEntity>
+
+    @Query("SELECT * FROM meal_ingredients")
+    suspend fun getAllIngredients(): List<MealIngredientEntity>
+
+    @Query(
+        """
+        SELECT
+            COALESCE(SUM(total_calories), 0) AS total_calories,
+            COALESCE(SUM(protein_g), 0.0) AS total_protein_g,
+            COALESCE(SUM(fat_g), 0.0) AS total_fat_g,
+            COALESCE(SUM(carbs_g), 0.0) AS total_carbs_g,
+            COUNT(*) AS meal_count
+        FROM meal_entries
+        WHERE date = :date
+        """,
+    )
+    suspend fun getDailyNutritionSummary(date: String): DailyNutritionSummary
+
+    @Query(
+        """
+        SELECT
+            COALESCE(SUM(total_calories), 0) AS total_calories,
+            COALESCE(SUM(protein_g), 0.0) AS total_protein_g,
+            COALESCE(SUM(fat_g), 0.0) AS total_fat_g,
+            COALESCE(SUM(carbs_g), 0.0) AS total_carbs_g,
+            COUNT(*) AS meal_count
+        FROM meal_entries
+        WHERE date = :date
+        """,
+    )
+    fun observeDailyNutritionSummary(date: String): Flow<DailyNutritionSummary>
+
+    @Query(
+        """
+        SELECT
+            date,
+            COALESCE(SUM(total_calories), 0) AS total_calories,
+            COALESCE(SUM(protein_g), 0.0) AS total_protein_g,
+            COALESCE(SUM(fat_g), 0.0) AS total_fat_g,
+            COALESCE(SUM(carbs_g), 0.0) AS total_carbs_g,
+            COUNT(*) AS meal_count
+        FROM meal_entries
+        WHERE date BETWEEN :startDate AND :endDate
+        GROUP BY date
+        ORDER BY date ASC
+        """,
+    )
+    suspend fun getDailySummariesInRange(
+        startDate: String,
+        endDate: String,
+    ): List<DailyMealAggregate>
+
+    @Query("DELETE FROM meal_entries WHERE id = :id")
+    suspend fun deleteMealById(id: String)
+
+    @Query("DELETE FROM meal_entries")
+    suspend fun deleteAllMeals()
+}

@@ -14,6 +14,8 @@ val sharedCoreModule: Module = module {
 
 fun sharedModules(): List<Module> = listOf(
     sharedCoreModule,
+    platformDatabaseModule,
+    sharedDatabaseModule,
 )
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}): KoinApplication =
