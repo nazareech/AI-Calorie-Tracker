@@ -64,6 +64,7 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.koin.android)
             implementation(libs.androidx.appcompat)
+            implementation(libs.androidx.exifinterface)
             implementation(libs.tink.android)
         }
 
