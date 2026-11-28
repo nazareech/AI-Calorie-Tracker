@@ -1059,9 +1059,9 @@ AI-агент повинен реалізовувати проєкт послі�
 - [x] Реалізувати `expect/actual SecureKeyStorage` (Keystore / Keychain) та систему локалізації (`uk`, `en`, `pl`).
 
 ### Phase 2: AI-шар (BYOK, 3 Адаптери, Промпти)
-- [ ] Реалізувати `OpenAiCompatibleAdapter` (ChatGPT, Kimi, DeepSeek, Qwen), `GeminiAdapter` та `ClaudeAdapter`.
-- [ ] Реалізувати `PromptBuilder`, JSON-санітизатор відповідей, мапінг `AiError` та `validateApiKey()`.
-- [ ] Покрити парсинг відповідей та обробку помилок тестами в `commonTest` (з мок-двигуном Ktor `MockEngine`).
+- [x] Реалізувати `OpenAiCompatibleAdapter` (ChatGPT, Kimi, DeepSeek, Qwen), `GeminiAdapter` та `ClaudeAdapter`.
+- [x] Реалізувати `PromptBuilder`, JSON-санітизатор відповідей, мапінг `AiError` та `validateApiKey()`.
+- [x] Покрити парсинг відповідей та обробку помилок тестами в `commonTest` (з мок-двигуном Ktor `MockEngine`).
 
 ### Phase 3: Чотири способи додавання їжі, Вага та Вода
 - [ ] Реалізувати `expect/actual ImageCompressor` + локальне збереження фото страв.

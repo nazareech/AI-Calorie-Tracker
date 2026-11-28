@@ -31,6 +31,7 @@ internal object AiHttpErrorMapper {
                 }
             }
 
+            // Includes standard 5xx and Anthropic 529 Overloaded
             in 500..599 -> AiError.ProviderServerError(provider = provider, httpStatus = statusCode)
             else -> AiError.RequestRejected(
                 provider = provider,
