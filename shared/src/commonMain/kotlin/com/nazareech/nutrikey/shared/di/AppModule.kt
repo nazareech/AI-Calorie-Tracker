@@ -23,6 +23,7 @@ fun sharedModules(): List<Module> = listOf(
     platformCoreModule,
     platformDatabaseModule,
     sharedDatabaseModule,
+    sharedAiModule,
 )
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}): KoinApplication =
