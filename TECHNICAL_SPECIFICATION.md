@@ -1070,7 +1070,7 @@ AI-агент повинен реалізовувати проєкт послі�
 
 ### Phase 4: AI-чат (Function Calling) та Понеділковий тижневий звіт
 - [x] Реалізувати визначення інструментів (`log_meal`, `log_water`, `log_weight`) для всіх 3 адаптерів та `AiToolExecutor` із підтримкою Undo.
-- [ ] Реалізувати `WeeklyStatsAggregator` (миттєва офлайн-агрегація за Пн–Нд) та `WeeklyReportViewModel` для інтерактивної foreground-генерації звіту (з опціональним швидким оновленням ваги перед генерацією).
+- [x] Реалізувати `WeeklyStatsAggregator` (миттєва офлайн-агрегація за Пн–Нд) та `WeeklyReportViewModel` для інтерактивної foreground-генерації звіту (з опціональним швидким оновленням ваги перед генерацією).
 
 ### Phase 5: Фітнес-інтеграція, Сповіщення, Міст віджетів, JSON-бекап та E2EE-друзі
 - [ ] Реалізувати `expect/actual ActivityTracker` (Health Connect + `SensorManager` на Android; HealthKit + `CMPedometer` на iOS) та логіку перемикача `addBurnedCaloriesToTarget`.
