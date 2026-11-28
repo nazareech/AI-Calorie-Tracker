@@ -1,0 +1,105 @@
+name: NutriKey
+options:
+  bundleIdPrefix: com.nazareech
+  deploymentTarget:
+    iOS: "16.0"
+  developmentLanguage: en
+  knownRegions:
+    - en
+    - uk
+    - pl
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+configFiles:
+  Debug: Configuration/Config.xcconfig
+  Release: Configuration/Config.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    ALWAYS_SEARCH_USER_PATHS: NO
+    CLANG_ENABLE_MODULES: YES
+    CLANG_ENABLE_OBJC_ARC: YES
+
+targets:
+  iosApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: iosApp
+        excludes:
+          - Info.plist
+          - "*.entitlements"
+    settings:
+      base:
+        PRODUCT_NAME: NutriKey
+        PRODUCT_BUNDLE_IDENTIFIER: com.nazareech.nutrikey
+        INFOPLIST_FILE: iosApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: iosApp/NutriKey.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-framework"
+          - "Shared"
+    preBuildScripts:
+      - name: Compile Kotlin Framework
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "YES" = "$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED" ]; then
+            echo "Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED=YES"
+            exit 0
+          fi
+          cd "$SRCROOT/.."
+          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+    dependencies:
+      - target: NutriKeyWidgetExtension
+        embed: true
+
+  NutriKeyWidgetExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: NutriKeyWidgetExtension
+        excludes:
+          - Info.plist
+          - "*.entitlements"
+      - path: iosApp/Resources
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: NutriKeyWidgetExtension
+        PRODUCT_BUNDLE_IDENTIFIER: com.nazareech.nutrikey.widget
+        INFOPLIST_FILE: NutriKeyWidgetExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: NutriKeyWidgetExtension/NutriKeyWidgetExtension.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+          - "@executable_path/../../Frameworks"
+
+schemes:
+  NutriKey:
+    build:
+      targets:
+        iosApp: all
+        NutriKeyWidgetExtension: all
+    run:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release

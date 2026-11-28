@@ -1,0 +1,9 @@
+TEAM_ID=
+PRODUCT_NAME=NutriKey
+APP_BUNDLE_ID=com.nazareech.nutrikey
+WIDGET_BUNDLE_ID=com.nazareech.nutrikey.widget
+APP_GROUP_ID=group.com.nazareech.nutrikey.shared
+IPHONEOS_DEPLOYMENT_TARGET=16.0
+SWIFT_VERSION=5.0
+MARKETING_VERSION=1.0.0
+CURRENT_PROJECT_VERSION=1

@@ -1,0 +1,5 @@
+"app_name" = "NutriKey";
+"bootstrap_subtitle" = "Локальний AI-трекер калорій та харчування";
+"bootstrap_platform_label" = "Платформа: %@";
+"widget_display_name" = "Денний прогрес";
+"widget_description" = "Відстежуйте калорії, БЖВ та воду протягом дня.";
