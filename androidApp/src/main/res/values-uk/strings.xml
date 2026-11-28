@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NutriKey</string>
+    <string name="bootstrap_subtitle">Локальний AI-трекер калорій та харчування</string>
+    <string name="bootstrap_platform_label">Платформа: %1$s</string>
+</resources>
