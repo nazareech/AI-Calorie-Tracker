@@ -1,11 +1,13 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Upsert
+import androidx.room.Update
 import com.nazareech.nutrikey.shared.data.local.entity.DailyMealAggregate
-import com.nazareech.nutrikey.shared.data.local.entity.DailyNutritionSummary
+import com.nazareech.nutrikey.shared.data.local.entity.MealDayTotals
 import com.nazareech.nutrikey.shared.data.local.entity.MealEntryEntity
 import com.nazareech.nutrikey.shared.data.local.entity.MealIngredientEntity
 import com.nazareech.nutrikey.shared.data.local.entity.MealWithIngredients
@@ -14,13 +16,31 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MealDao {
 
-    @Upsert
-    suspend fun upsertMeal(meal: MealEntryEntity)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMealOrIgnore(meal: MealEntryEntity): Long
 
-    @Upsert
-    suspend fun upsertMeals(meals: List<MealEntryEntity>)
+    @Update
+    suspend fun updateMeal(meal: MealEntryEntity): Int
 
-    @Upsert
+    /**
+     * Safe parent-table upsert (`INSERT OR IGNORE` -> `UPDATE`) that never triggers
+     * SQLite's `REPLACE` delete step and therefore preserves child `meal_ingredients`.
+     */
+    @Transaction
+    suspend fun upsertMeal(meal: MealEntryEntity) {
+        if (insertMealOrIgnore(meal) == -1L) {
+            updateMeal(meal)
+        }
+    }
+
+    @Transaction
+    suspend fun upsertMeals(meals: List<MealEntryEntity>) {
+        for (meal in meals) {
+            upsertMeal(meal)
+        }
+    }
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertIngredients(ingredients: List<MealIngredientEntity>)
 
     @Query("DELETE FROM meal_ingredients WHERE meal_entry_id = :mealEntryId")
@@ -74,7 +94,7 @@ interface MealDao {
         WHERE date = :date
         """,
     )
-    suspend fun getDailyNutritionSummary(date: String): DailyNutritionSummary
+    suspend fun getDailyNutritionSummary(date: String): MealDayTotals
 
     @Query(
         """
@@ -88,7 +108,7 @@ interface MealDao {
         WHERE date = :date
         """,
     )
-    fun observeDailyNutritionSummary(date: String): Flow<DailyNutritionSummary>
+    fun observeDailyNutritionSummary(date: String): Flow<MealDayTotals>
 
     @Query(
         """

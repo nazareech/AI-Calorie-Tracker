@@ -1,0 +1,42 @@
+package com.nazareech.nutrikey.shared.di
+
+import com.nazareech.nutrikey.shared.data.repository.MealRepository
+import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
+import com.nazareech.nutrikey.shared.data.repository.WaterRepository
+import com.nazareech.nutrikey.shared.data.repository.WeightRepository
+import com.nazareech.nutrikey.shared.domain.usecase.AnalyzeMealPhotoUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.AnalyzeMealTextUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.DeleteMealUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.LogWeightUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.LookupBarcodeMealDraftUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.ObserveDailySummaryUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.OnboardingProfileUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.SaveMealUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.SaveUserProfileUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.WaterTrackingUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.WeightTrackingUseCase
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+val sharedDomainModule: Module = module {
+    // Repositories
+    single { MealRepository(get()) }
+    single { WaterRepository(get()) }
+    single { WeightRepository(get()) }
+    single { UserProfileRepository(get(), get(), get()) }
+
+    // Meal UseCases (4 input modes + Save/Delete)
+    factory { AnalyzeMealPhotoUseCase(get(), get(), get(), get()) }
+    factory { AnalyzeMealTextUseCase(get(), get(), get()) }
+    factory { LookupBarcodeMealDraftUseCase(get(), get()) }
+    factory { SaveMealUseCase(get(), get(), get(), get()) }
+    factory { DeleteMealUseCase(get(), get()) }
+
+    // Water, Weight, Profile & Daily Summary UseCases
+    factory { WaterTrackingUseCase(get(), get(), get(), get()) }
+    factory { SaveUserProfileUseCase(get(), get(), get(), get()) }
+    factory { OnboardingProfileUseCase(get(), get(), get(), get(), get(), get()) }
+    factory { LogWeightUseCase(get(), get(), get(), get(), get(), get()) }
+    factory { WeightTrackingUseCase(get(), get(), get()) }
+    factory { ObserveDailySummaryUseCase(get(), get(), get(), get(), get(), get()) }
+}
