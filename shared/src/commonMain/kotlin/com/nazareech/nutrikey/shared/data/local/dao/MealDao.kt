@@ -1,11 +1,12 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Upsert
 import com.nazareech.nutrikey.shared.data.local.entity.DailyMealAggregate
-import com.nazareech.nutrikey.shared.data.local.entity.DailyNutritionSummary
+import com.nazareech.nutrikey.shared.data.local.entity.MealDayTotals
 import com.nazareech.nutrikey.shared.data.local.entity.MealEntryEntity
 import com.nazareech.nutrikey.shared.data.local.entity.MealIngredientEntity
 import com.nazareech.nutrikey.shared.data.local.entity.MealWithIngredients
@@ -14,13 +15,13 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface MealDao {
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertMeal(meal: MealEntryEntity)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertMeals(meals: List<MealEntryEntity>)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertIngredients(ingredients: List<MealIngredientEntity>)
 
     @Query("DELETE FROM meal_ingredients WHERE meal_entry_id = :mealEntryId")
@@ -74,7 +75,7 @@ interface MealDao {
         WHERE date = :date
         """,
     )
-    suspend fun getDailyNutritionSummary(date: String): DailyNutritionSummary
+    suspend fun getDailyNutritionSummary(date: String): MealDayTotals
 
     @Query(
         """
@@ -88,7 +89,7 @@ interface MealDao {
         WHERE date = :date
         """,
     )
-    fun observeDailyNutritionSummary(date: String): Flow<DailyNutritionSummary>
+    fun observeDailyNutritionSummary(date: String): Flow<MealDayTotals>
 
     @Query(
         """

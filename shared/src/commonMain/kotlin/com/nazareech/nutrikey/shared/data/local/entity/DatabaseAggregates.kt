@@ -2,7 +2,7 @@ package com.nazareech.nutrikey.shared.data.local.entity
 
 import androidx.room.ColumnInfo
 
-data class DailyNutritionSummary(
+data class MealDayTotals(
     @ColumnInfo(name = "total_calories")
     val totalCalories: Int,
     @ColumnInfo(name = "total_protein_g")

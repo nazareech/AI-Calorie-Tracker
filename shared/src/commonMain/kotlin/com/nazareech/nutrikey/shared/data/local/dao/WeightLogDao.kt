@@ -1,18 +1,19 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 import com.nazareech.nutrikey.shared.data.local.entity.WeightLogEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface WeightLogDao {
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: WeightLogEntity)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(logs: List<WeightLogEntity>)
 
     @Query("SELECT * FROM weight_logs ORDER BY date DESC, timestamp DESC")

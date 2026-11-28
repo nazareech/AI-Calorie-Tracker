@@ -1,8 +1,9 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 import com.nazareech.nutrikey.shared.data.local.entity.UserProfileEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -15,7 +16,7 @@ interface UserProfileDao {
     @Query("SELECT * FROM user_profile WHERE id = :id LIMIT 1")
     suspend fun getProfile(id: Int = UserProfileEntity.SINGLETON_ID): UserProfileEntity?
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(profile: UserProfileEntity)
 
     @Query(

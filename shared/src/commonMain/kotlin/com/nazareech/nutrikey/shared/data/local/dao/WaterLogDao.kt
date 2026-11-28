@@ -1,8 +1,9 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 import com.nazareech.nutrikey.shared.data.local.entity.DailyWaterTotal
 import com.nazareech.nutrikey.shared.data.local.entity.WaterLogEntity
 import kotlinx.coroutines.flow.Flow
@@ -10,10 +11,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface WaterLogDao {
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: WaterLogEntity)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(logs: List<WaterLogEntity>)
 
     @Query("SELECT * FROM water_logs WHERE date = :date ORDER BY timestamp ASC")

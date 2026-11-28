@@ -1,18 +1,19 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 import com.nazareech.nutrikey.shared.data.local.entity.DailyActivityEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DailyActivityDao {
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(activity: DailyActivityEntity)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(activities: List<DailyActivityEntity>)
 
     @Query("SELECT * FROM daily_activity WHERE date = :date LIMIT 1")
