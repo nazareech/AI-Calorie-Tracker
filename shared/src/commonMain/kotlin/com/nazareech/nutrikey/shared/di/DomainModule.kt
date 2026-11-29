@@ -41,7 +41,6 @@ import com.nazareech.nutrikey.shared.domain.usecase.UpdateNotificationPreference
 import com.nazareech.nutrikey.shared.domain.usecase.WaterTrackingUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.WeightTrackingUseCase
 import com.nazareech.nutrikey.shared.domain.weekly.WeeklyStatsAggregator
-import com.nazareech.nutrikey.shared.presentation.weekly.WeeklyReportViewModel
 import org.koin.core.module.Module
 import org.koin.dsl.bind
 import org.koin.dsl.module
@@ -103,7 +102,6 @@ val sharedDomainModule: Module = module {
     // Weekly Stats & Foreground Digest (Phase 4.2)
     factory { WeeklyStatsAggregator(get(), get(), get(), get(), get(), get(), get(), get()) }
     factory { GenerateWeeklyReportUseCase(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
-    factory { WeeklyReportViewModel(get(), get(), get(), get(), get(), get()) }
 
     // Fitness / Activity Sync (Phase 5.1)
     factory { SyncDailyActivityUseCase(get(), get(), get(), get()) }
