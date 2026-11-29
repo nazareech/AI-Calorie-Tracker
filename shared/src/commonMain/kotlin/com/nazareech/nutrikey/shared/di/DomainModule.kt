@@ -1,8 +1,15 @@
 package com.nazareech.nutrikey.shared.di
 
+import com.nazareech.nutrikey.shared.core.crypto.FriendPayloadCrypto
 import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
+import com.nazareech.nutrikey.shared.data.backup.JsonBackupManager
+import com.nazareech.nutrikey.shared.data.remote.http.HttpClientFactory
+import com.nazareech.nutrikey.shared.data.remote.nostr.KtorNostrRelayTransport
+import com.nazareech.nutrikey.shared.data.remote.nostr.NostrRelayTransport
+import com.nazareech.nutrikey.shared.data.remote.nostr.NostrSyncClient
 import com.nazareech.nutrikey.shared.data.repository.ChatRepository
 import com.nazareech.nutrikey.shared.data.repository.DailyActivityRepository
+import com.nazareech.nutrikey.shared.data.repository.FriendRepository
 import com.nazareech.nutrikey.shared.data.repository.MealRepository
 import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
 import com.nazareech.nutrikey.shared.data.repository.WaterRepository
@@ -12,9 +19,11 @@ import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
 import com.nazareech.nutrikey.shared.data.widget.WidgetSnapshotPublisher
 import com.nazareech.nutrikey.shared.domain.chat.AiToolExecutor
 import com.nazareech.nutrikey.shared.domain.chat.ChatContextBuilder
+import com.nazareech.nutrikey.shared.domain.friends.FriendIdentityManager
 import com.nazareech.nutrikey.shared.domain.usecase.AnalyzeMealPhotoUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.AnalyzeMealTextUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.DeleteMealUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.FriendSyncUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.GenerateWeeklyReportUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.LogWeightUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.LookupBarcodeMealDraftUseCase
@@ -98,4 +107,35 @@ val sharedDomainModule: Module = module {
 
     // Fitness / Activity Sync (Phase 5.1)
     factory { SyncDailyActivityUseCase(get(), get(), get(), get()) }
+
+    // Local JSON Backup & E2EE Nostr Friends Sync (Phase 5.3)
+    single { FriendRepository(get()) }
+    single { FriendPayloadCrypto(get()) }
+    single { FriendIdentityManager(get()) }
+    single<NostrRelayTransport> {
+        KtorNostrRelayTransport(HttpClientFactory.createNostrWebSocketClient())
+    }
+    single { NostrSyncClient(transport = get(), idGenerator = get()) }
+    factory { FriendSyncUseCase(get(), get(), get(), get(), get(), get(), get(), get()) }
+    single {
+        JsonBackupManager(
+            userProfileDao = get(),
+            mealDao = get(),
+            weightLogDao = get(),
+            waterLogDao = get(),
+            dailyActivityDao = get(),
+            dailyTargetSnapshotDao = get(),
+            chatMessageDao = get(),
+            weeklyReportDao = get(),
+            aiProviderConfigDao = get(),
+            barcodeProductCacheDao = get(),
+            friendDao = get(),
+            transactionRunner = get(),
+            dateTimeProvider = get(),
+            languageManager = get(),
+            widgetPublisher = get(),
+            notificationRescheduler = get(),
+            json = get(),
+        )
+    }
 }
