@@ -191,7 +191,7 @@ struct ChatView: View {
 
     private var emptyChatPlaceholder: some View {
         VStack(spacing: 16) {
-            Image(systemName: "bubble.left.and.sparkles.fill")
+            Image(systemName: "bubble.left.and.bubble.right.fill")
                 .font(.system(size: 46))
                 .foregroundStyle(Color.accentColor)
 
