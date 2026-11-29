@@ -11,6 +11,7 @@ interface DateTimeProvider {
     fun nowEpochMs(): Long
     fun todayLocalDate(): LocalDate
     fun todayIsoDate(): String = todayLocalDate().toString()
+    fun currentTimeZone(): TimeZone = TimeZone.currentSystemDefault()
 }
 
 class SystemDateTimeProvider(
@@ -20,6 +21,8 @@ class SystemDateTimeProvider(
 
     override fun todayLocalDate(): LocalDate =
         Clock.System.now().toLocalDateTime(timeZoneProvider()).date
+
+    override fun currentTimeZone(): TimeZone = timeZoneProvider()
 }
 
 fun interface IdGenerator {

@@ -22,4 +22,7 @@
     <string name="action_cancel">Скасувати</string>
     <string name="action_retry">Повторити</string>
     <string name="action_undo">Скасувати дію</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_daily_progress_description">Денні калорії, БЖВ, вода та швидкі дії</string>
 </resources>

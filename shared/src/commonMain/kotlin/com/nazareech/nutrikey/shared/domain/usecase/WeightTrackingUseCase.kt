@@ -1,5 +1,7 @@
 package com.nazareech.nutrikey.shared.domain.usecase
 
+import com.nazareech.nutrikey.shared.core.notifications.NoOpProgressNotificationRescheduler
+import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.data.repository.WeightRepository
 import com.nazareech.nutrikey.shared.domain.model.LogWeightResult
@@ -11,6 +13,7 @@ class WeightTrackingUseCase(
     private val weightRepository: WeightRepository,
     private val logWeightUseCase: LogWeightUseCase,
     private val dateTimeProvider: DateTimeProvider,
+    private val notificationRescheduler: ProgressNotificationRescheduler = NoOpProgressNotificationRescheduler,
 ) {
     fun observeAllWeights(): Flow<List<WeightLogEntry>> =
         weightRepository.observeAll()
@@ -35,6 +38,7 @@ class WeightTrackingUseCase(
         }
         return try {
             weightRepository.deleteById(trimmed)
+            notificationRescheduler.reschedule()
             Result.success(Unit)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t

@@ -1,11 +1,15 @@
 package com.nazareech.nutrikey.shared.domain.usecase
 
+import com.nazareech.nutrikey.shared.core.notifications.NoOpProgressNotificationRescheduler
+import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.local.room.DatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.local.room.DirectDatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
 import com.nazareech.nutrikey.shared.data.repository.WeightRepository
+import com.nazareech.nutrikey.shared.data.widget.NoOpTodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
 import com.nazareech.nutrikey.shared.domain.calculator.NutritionCalculator
 import com.nazareech.nutrikey.shared.domain.model.DailyTargets
 import com.nazareech.nutrikey.shared.domain.model.LogWeightResult
@@ -29,6 +33,8 @@ class LogWeightUseCase(
     private val dateTimeProvider: DateTimeProvider,
     private val idGenerator: IdGenerator,
     private val transactionRunner: DatabaseTransactionRunner = DirectDatabaseTransactionRunner,
+    private val widgetPublisher: TodayWidgetPublisher = NoOpTodayWidgetPublisher,
+    private val notificationRescheduler: ProgressNotificationRescheduler = NoOpProgressNotificationRescheduler,
 ) {
     suspend operator fun invoke(
         weightKg: Double,
@@ -48,7 +54,7 @@ class LogWeightUseCase(
         }
 
         return try {
-            transactionRunner.runInTransaction {
+            val result = transactionRunner.runInTransaction {
                 val nowMs = dateTimeProvider.nowEpochMs()
                 val today = dateTimeProvider.todayLocalDate()
                 val todayIso = today.toString()
@@ -71,22 +77,18 @@ class LogWeightUseCase(
                 val shouldRecalculate = isLatestInLog && !isBackdatedBeforeTodayWithNoPriorLogs
 
                 if (!shouldRecalculate) {
-                    return@runInTransaction Result.success(
-                        LogWeightResult(
-                            entry = entry,
-                            didUpdateProfileAndTodayTargets = false,
-                            updatedTargets = null,
-                        ),
+                    return@runInTransaction LogWeightResult(
+                        entry = entry,
+                        didUpdateProfileAndTodayTargets = false,
+                        updatedTargets = null,
                     )
                 }
 
                 val existingProfile = userProfileRepository.getProfile()
-                    ?: return@runInTransaction Result.success(
-                        LogWeightResult(
-                            entry = entry,
-                            didUpdateProfileAndTodayTargets = false,
-                            updatedTargets = null,
-                        ),
+                    ?: return@runInTransaction LogWeightResult(
+                        entry = entry,
+                        didUpdateProfileAndTodayTargets = false,
+                        updatedTargets = null,
                     )
 
                 val ageYears = nutritionCalculator.calculateAgeYears(
@@ -127,14 +129,17 @@ class LogWeightUseCase(
                     snapshot = todaySnapshot,
                 )
 
-                Result.success(
-                    LogWeightResult(
-                        entry = entry,
-                        didUpdateProfileAndTodayTargets = true,
-                        updatedTargets = recalculatedTargets,
-                    ),
+                LogWeightResult(
+                    entry = entry,
+                    didUpdateProfileAndTodayTargets = true,
+                    updatedTargets = recalculatedTargets,
                 )
             }
+            if (result.didUpdateProfileAndTodayTargets) {
+                widgetPublisher.publishTodaySnapshot()
+            }
+            notificationRescheduler.reschedule()
+            Result.success(result)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
             Result.failure(t)

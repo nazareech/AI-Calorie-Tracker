@@ -4,6 +4,8 @@ import com.nazareech.nutrikey.shared.core.media.MealPhotoStorage
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.repository.MealRepository
+import com.nazareech.nutrikey.shared.data.widget.NoOpTodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
 import com.nazareech.nutrikey.shared.domain.model.MealDraft
 import com.nazareech.nutrikey.shared.domain.model.MealEntry
 import com.nazareech.nutrikey.shared.domain.model.MealIngredient
@@ -23,6 +25,7 @@ class SaveMealUseCase(
     private val mealPhotoStorage: MealPhotoStorage,
     private val dateTimeProvider: DateTimeProvider,
     private val idGenerator: IdGenerator,
+    private val widgetPublisher: TodayWidgetPublisher = NoOpTodayWidgetPublisher,
 ) {
     suspend operator fun invoke(draft: MealDraft): Result<MealEntry> {
         val normalizedDate = validateIsoDate(draft.date).getOrElse { return Result.failure(it) }
@@ -84,6 +87,12 @@ class SaveMealUseCase(
                 previousPhotoPath != newlySavedPhotoPath
             ) {
                 mealPhotoStorage.deletePhoto(previousPhotoPath)
+            }
+
+            if (entry.date == dateTimeProvider.todayIsoDate() ||
+                existingMeal?.date == dateTimeProvider.todayIsoDate()
+            ) {
+                widgetPublisher.publishTodaySnapshot()
             }
 
             Result.success(entry)

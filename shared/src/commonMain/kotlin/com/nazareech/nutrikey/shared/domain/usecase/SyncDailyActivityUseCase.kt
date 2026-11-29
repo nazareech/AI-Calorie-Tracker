@@ -7,6 +7,8 @@ import com.nazareech.nutrikey.shared.core.fitness.ActivityTracker
 import com.nazareech.nutrikey.shared.core.fitness.DailyActivityReading
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.data.repository.DailyActivityRepository
+import com.nazareech.nutrikey.shared.data.widget.NoOpTodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
 import com.nazareech.nutrikey.shared.domain.model.ActivitySyncResult
 import com.nazareech.nutrikey.shared.domain.model.ActivitySyncSkipReason
 import com.nazareech.nutrikey.shared.domain.model.DailyActivityRecord
@@ -24,6 +26,7 @@ class SyncDailyActivityUseCase(
     private val activityTracker: ActivityTracker,
     private val dailyActivityRepository: DailyActivityRepository,
     private val dateTimeProvider: DateTimeProvider,
+    private val widgetPublisher: TodayWidgetPublisher = NoOpTodayWidgetPublisher,
 ) {
     suspend fun getPermissionStatus(): ActivityPermissionStatus =
         activityTracker.getPermissionStatus()
@@ -100,6 +103,9 @@ class SyncDailyActivityUseCase(
                 )
                 try {
                     dailyActivityRepository.upsert(sanitizedRecord)
+                    if (date == dateTimeProvider.todayLocalDate()) {
+                        widgetPublisher.publishTodaySnapshot()
+                    }
                     ActivitySyncResult.Synced(sanitizedRecord)
                 } catch (t: Throwable) {
                     if (t is CancellationException) throw t

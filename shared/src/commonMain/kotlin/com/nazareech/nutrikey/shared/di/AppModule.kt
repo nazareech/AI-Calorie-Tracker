@@ -4,6 +4,7 @@ import com.nazareech.nutrikey.shared.core.NutriKeyJson
 import com.nazareech.nutrikey.shared.core.fitness.StepCounterDailyOffsetCalculator
 import com.nazareech.nutrikey.shared.core.localization.AppLanguageManager
 import com.nazareech.nutrikey.shared.core.localization.LocalizedStringsProvider
+import com.nazareech.nutrikey.shared.core.notifications.NotificationSchedulingPolicy
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.core.time.SystemDateTimeProvider
@@ -23,7 +24,8 @@ val sharedCoreModule: Module = module {
     single { StepCounterDailyOffsetCalculator() }
     single { NutritionCalculator() }
     single { LocalizedStringsProvider() }
-    single { AppLanguageManager(get(), get(), get()) }
+    single { NotificationSchedulingPolicy(get()) }
+    single { AppLanguageManager(get(), get(), get(), get(), get()) }
 }
 
 fun sharedModules(): List<Module> = listOf(

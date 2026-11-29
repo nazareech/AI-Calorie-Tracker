@@ -1074,8 +1074,8 @@ AI-агент повинен реалізовувати проєкт послі�
 
 ### Phase 5: Фітнес-інтеграція, Сповіщення, Міст віджетів, JSON-бекап та E2EE-друзі
 - [x] Реалізувати `expect/actual ActivityTracker` (Health Connect + `SensorManager` на Android; HealthKit + `CMPedometer` на iOS) та логіку перемикача `addBurnedCaloriesToTarget`.
-- [ ] Реалізувати `WidgetSnapshotPublisher` (`commonMain`) + `expect/actual WidgetBridge` (Android Glance / iOS App Group + WidgetKit) і покрити формування знімка тестами у `commonTest`.
-- [ ] Реалізувати `expect/actual LocalNotificationScheduler` для двох локальних щотижневих сповіщень (оновлення даних прогресу з anti-spam 48 год + понеділкове заохочення згенерувати тижневу статистику з Deep Link `nutrikey://weekly-report/generate`, без жодних фонових AI-викликів) та їхнє повне скасування при вимкненні `progressTrackingEnabled`.
+- [x] Реалізувати `WidgetSnapshotPublisher` (`commonMain`) + `expect/actual WidgetBridge` (Android Glance / iOS App Group + WidgetKit) і покрити формування знімка тестами у `commonTest`.
+- [x] Реалізувати `expect/actual LocalNotificationScheduler` для двох локальних щотижневих сповіщень (оновлення даних прогресу з anti-spam 48 год + понеділкове заохочення згенерувати тижневу статистику з Deep Link `nutrikey://weekly-report/generate`, без жодних фонових AI-викликів) та їхнє повне скасування при вимкненні `progressTrackingEnabled`.
 - [ ] Реалізувати `JsonBackupManager` (експорт/імпорт із транзакційністю та валідацією схеми) + тести round-trip у `commonTest`.
 - [ ] Реалізувати `FriendPayloadCrypto` (ECDH + AES-256-GCM) та `NostrSyncClient` (Ktor WebSockets, `kind: 30078`) + QR-обмін ключами.
 

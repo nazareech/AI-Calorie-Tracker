@@ -3,6 +3,8 @@ package com.nazareech.nutrikey.shared.domain.usecase
 import com.nazareech.nutrikey.shared.core.AppLanguage
 import com.nazareech.nutrikey.shared.core.NutriKeyJson
 import com.nazareech.nutrikey.shared.core.localization.AppLanguageManager
+import com.nazareech.nutrikey.shared.core.notifications.NoOpProgressNotificationRescheduler
+import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.repository.AiProviderRepository
@@ -31,6 +33,7 @@ class GenerateWeeklyReportUseCase(
     private val dateTimeProvider: DateTimeProvider,
     private val idGenerator: IdGenerator,
     private val json: Json = NutriKeyJson,
+    private val notificationRescheduler: ProgressNotificationRescheduler = NoOpProgressNotificationRescheduler,
 ) {
     /**
      * Loads instant offline weekly statistics and any existing cached AI report from Room.
@@ -119,6 +122,7 @@ class GenerateWeeklyReportUseCase(
 
         return try {
             weeklyReportRepository.saveReport(savedReport)
+            notificationRescheduler.reschedule()
             Result.success(
                 WeeklyReportGenerationResult(
                     report = savedReport,

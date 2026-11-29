@@ -22,4 +22,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_retry">Retry</string>
     <string name="action_undo">Undo</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_daily_progress_description">Daily calories, macros, water progress and quick actions</string>
 </resources>
