@@ -36,6 +36,7 @@ fun sharedModules(): List<Module> = listOf(
     sharedAiModule,
     sharedMediaBarcodeModule,
     sharedDomainModule,
+    sharedPresentationModule,
 )
 
 fun initKoin(appDeclaration: KoinAppDeclaration = {}): KoinApplication =
