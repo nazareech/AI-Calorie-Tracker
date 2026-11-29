@@ -65,6 +65,7 @@ kotlin {
             implementation(libs.koin.android)
             implementation(libs.androidx.appcompat)
             implementation(libs.androidx.exifinterface)
+            implementation(libs.androidx.health.connect.client)
             implementation(libs.tink.android)
         }
 

@@ -1073,7 +1073,7 @@ AI-агент повинен реалізовувати проєкт послі�
 - [x] Реалізувати `WeeklyStatsAggregator` (миттєва офлайн-агрегація за Пн–Нд) та `WeeklyReportViewModel` для інтерактивної foreground-генерації звіту (з опціональним швидким оновленням ваги перед генерацією).
 
 ### Phase 5: Фітнес-інтеграція, Сповіщення, Міст віджетів, JSON-бекап та E2EE-друзі
-- [ ] Реалізувати `expect/actual ActivityTracker` (Health Connect + `SensorManager` на Android; HealthKit + `CMPedometer` на iOS) та логіку перемикача `addBurnedCaloriesToTarget`.
+- [x] Реалізувати `expect/actual ActivityTracker` (Health Connect + `SensorManager` на Android; HealthKit + `CMPedometer` на iOS) та логіку перемикача `addBurnedCaloriesToTarget`.
 - [ ] Реалізувати `WidgetSnapshotPublisher` (`commonMain`) + `expect/actual WidgetBridge` (Android Glance / iOS App Group + WidgetKit) і покрити формування знімка тестами у `commonTest`.
 - [ ] Реалізувати `expect/actual LocalNotificationScheduler` для двох локальних щотижневих сповіщень (оновлення даних прогресу з anti-spam 48 год + понеділкове заохочення згенерувати тижневу статистику з Deep Link `nutrikey://weekly-report/generate`, без жодних фонових AI-викликів) та їхнє повне скасування при вимкненні `progressTrackingEnabled`.
 - [ ] Реалізувати `JsonBackupManager` (експорт/імпорт із транзакційністю та валідацією схеми) + тести round-trip у `commonTest`.
