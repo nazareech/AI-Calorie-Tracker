@@ -96,7 +96,7 @@ struct MainTabView: View {
             .tabItem {
                 Label(
                     AppLocaleSupport.localizedString("tab_assistant", language: language),
-                    systemImage: "bubble.left.and.sparkles.fill"
+                    systemImage: "bubble.left.and.bubble.right.fill"
                 )
             }
             .tag(MainTab.assistant)

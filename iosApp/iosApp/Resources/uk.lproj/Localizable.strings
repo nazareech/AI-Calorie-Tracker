@@ -356,3 +356,12 @@
 "settings_about_section" = "Про програму та дисклеймер";
 "settings_app_version_label" = "Версія";
 "settings_local_first_note" = "100% Local-First та BYOK: NutriKey не має власних серверів. Ваш щоденник харчування зберігається лише на вашому пристрої.";
+
+/* Edit Profile & AI Model Badges */
+"settings_edit_profile_button" = "Редагувати профіль і цілі";
+"edit_profile_title" = "Профіль і цілі";
+"edit_profile_preview_title" = "Перераховані денні норми";
+"edit_profile_recalc_footer" = "Збереження оновить ваші денні норми починаючи з сьогодні, не змінюючи історію минулих днів.";
+"edit_profile_save_button" = "Зберегти зміни";
+"settings_ai_badge_vision" = "Vision";
+"settings_ai_badge_text_only" = "Текст";

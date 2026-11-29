@@ -238,6 +238,7 @@ extension AiProviderType {
         case .kimi: return "Kimi"
         case .deepseek: return "DeepSeek"
         case .qwen: return "Qwen"
+        case .groq: return "Groq"
         }
     }
 }
