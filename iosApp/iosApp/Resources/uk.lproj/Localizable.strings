@@ -4,12 +4,14 @@
 "widget_display_name" = "Денний прогрес";
 "widget_description" = "Відстежуйте калорії, БЖВ та воду протягом дня.";
 
+/* Tabs */
 "tab_dashboard" = "Дашборд";
 "tab_assistant" = "AI-чат";
 "tab_progress" = "Прогрес";
 "tab_friends" = "Друзі";
 "tab_settings" = "Налаштування";
 
+/* Language & Common Actions */
 "settings_language_title" = "Мова інтерфейсу";
 "language_uk" = "Українська";
 "language_en" = "English";
@@ -19,3 +21,182 @@
 "action_cancel" = "Скасувати";
 "action_retry" = "Повторити";
 "action_undo" = "Скасувати дію";
+"action_done" = "Готово";
+"action_back" = "Назад";
+"action_delete" = "Видалити";
+"action_ok" = "Гаразд";
+
+/* Units & Macros */
+"unit_cm" = "см";
+"unit_kg" = "кг";
+"unit_g" = "г";
+"unit_ml" = "мл";
+"unit_kcal" = "ккал";
+
+"macro_protein" = "Білки";
+"macro_fat" = "Жири";
+"macro_carbs" = "Вуглеводи";
+
+/* Dates */
+"date_today" = "Сьогодні";
+"date_yesterday" = "Вчора";
+"date_tomorrow" = "Завтра";
+
+/* Placeholders & Deep Link Banners */
+"placeholder_coming_next" = "Буде додано у Phase 6.3b";
+"placeholder_assistant_subtitle" = "Тут з'явиться AI-дієтолог із Function Calling та понеділковими тижневими звітами.";
+"placeholder_progress_subtitle" = "Тут з'являться графіки ваги, історія калорій та керування відстеженням прогресу.";
+"placeholder_friends_subtitle" = "Тут з'явиться E2EE-синхронізація прогресу друзів та запрошення через QR-код.";
+"placeholder_settings_subtitle" = "Тут з'являться профіль, BYOK-ключі AI-провайдерів, сповіщення, HealthKit та JSON-бекап.";
+"deeplink_weekly_report_banner" = "Відкрито за посиланням тижневого звіту — готово до генерації після підключення UI Асистента.";
+"deeplink_update_progress_banner" = "Відкрито за щотижневим нагадуванням — готово до внесення оновленої ваги.";
+"deeplink_friend_invite_banner" = "Отримано запрошення друга від %@ (%@…).";
+
+/* Onboarding */
+"onboarding_title" = "Знайомство";
+"onboarding_subtitle" = "Локальний AI-трекер калорій та харчування";
+"onboarding_section_biometrics" = "Про вас";
+"onboarding_nickname_placeholder" = "Ваше ім'я або нікнейм";
+"onboarding_gender_label" = "Стать";
+"gender_male" = "Чоловік";
+"gender_female" = "Жінка";
+"onboarding_birth_date_label" = "Дата народження";
+"onboarding_height_label" = "Зріст";
+"onboarding_weight_label" = "Вага";
+"onboarding_target_weight_toggle" = "Вказати цільову вагу";
+"onboarding_target_weight_label" = "Цільова вага";
+"onboarding_section_activity_goal" = "Активність та ціль";
+"onboarding_activity_label" = "Рівень активності";
+"activity_sedentary" = "Сидячий (мінімум навантажень)";
+"activity_light" = "Легкий (1–3 тренування/тиждень)";
+"activity_moderate" = "Помірний (3–5 тренувань/тиждень)";
+"activity_active" = "Активний (6–7 тренувань/тиждень)";
+"activity_very_active" = "Дуже активний (фізична робота / 2 трен./день)";
+"onboarding_goal_label" = "Ціль";
+"goal_lose" = "Схуднення";
+"goal_maintain" = "Підтримка";
+"goal_gain" = "Набір маси";
+"onboarding_preview_title" = "Попередній розрахунок норм";
+"onboarding_daily_calories" = "Денна норма калорій";
+"onboarding_bmr_format" = "BMR: %d ккал";
+"onboarding_tdee_format" = "TDEE: %d ккал";
+"onboarding_safe_minimum_notice" = "Спрацював безпечний добовий мінімум калорій (1 200 ккал для жінок / 1 500 ккал для чоловіків).";
+"onboarding_water_target" = "Денна норма води";
+"onboarding_disclaimer_title" = "Медичний дисклеймер";
+"onboarding_disclaimer_body" = "NutriKey надає орієнтовні розрахунки харчування на основі ваших даних і AI-аналізу. Застосунок не є медичним інструментом і не замінює консультацію лікаря.";
+"onboarding_disclaimer_accept" = "Я розумію та погоджуюсь";
+"onboarding_complete_button" = "Почати відстеження";
+
+/* Dashboard */
+"dashboard_add_meal" = "Додати прийом їжі";
+"dashboard_pick_date" = "Оберіть дату";
+"dashboard_jump_today" = "Повернутися до сьогодні";
+"dashboard_section_nutrition" = "Калорії та БЖВ";
+"dashboard_remaining" = "Залишилось";
+"dashboard_over_target" = "Понад норму";
+"dashboard_consumed" = "Спожито";
+"dashboard_target" = "Денна норма";
+"dashboard_burned_bonus_format" = "+%d спалених у нормі";
+"dashboard_section_water" = "Вода";
+"dashboard_section_activity" = "Активність та Apple Health";
+"dashboard_steps_label" = "Кроки";
+"dashboard_burned_label" = "Активні калорії";
+"dashboard_healthkit_banner" = "Підключіть Apple Health для автоматичної синхронізації кроків і спалених калорій.";
+"dashboard_healthkit_connect" = "Дозволити Apple Health";
+"dashboard_weekly_banner_title" = "Минулий тиждень завершено";
+"dashboard_weekly_banner_subtitle" = "Тиждень від %@ — згенеруйте AI-статистику";
+"dashboard_section_meals" = "Прийоми їжі";
+"dashboard_meals_empty_title" = "Записів їжі ще немає";
+"dashboard_meals_empty_subtitle" = "Додайте перший прийом їжі за фото, текстом, штрих-кодом або вручну.";
+"meal_macros_inline_format" = "Б %@г · Ж %@г · В %@г";
+"meal_more_ingredients_format" = "+%d ще інгредієнтів";
+
+/* Meal Types & Modes */
+"meal_type_breakfast" = "Сніданок";
+"meal_type_lunch" = "Обід";
+"meal_type_dinner" = "Вечеря";
+"meal_type_snack" = "Перекус";
+
+"meal_mode_photo" = "Фото (AI)";
+"meal_mode_text" = "Текст (AI)";
+"meal_mode_barcode" = "Штрих-код";
+"meal_mode_manual" = "Вручну";
+
+/* Add Meal */
+"add_meal_title" = "Додати їжу";
+"add_meal_edit_title" = "Редагувати страву";
+"add_meal_confirm_title" = "Підтвердження страви";
+"add_meal_saved" = "Страву збережено!";
+"add_meal_mode_label" = "Спосіб додавання";
+"add_meal_type_label" = "Прийом їжі";
+"add_meal_vision_blocked_title" = "Фото-аналіз недоступний";
+"add_meal_switch_to_text_ai" = "Перейти на Текст (AI)";
+"add_meal_missing_key_hint" = "Вкажіть API-ключ AI-провайдера в Налаштуваннях для AI-аналізу або скористайтесь штрих-кодом чи ручним введенням офлайн.";
+"add_meal_photo_section" = "Фото страви";
+"add_meal_photo_empty_hint" = "Оберіть фото з галереї або зробіть знімок камерою.";
+"add_meal_pick_gallery" = "Галерея";
+"add_meal_take_photo" = "Камера";
+"add_meal_camera_unavailable_hint" = "Камера недоступна на цьому пристрої (наприклад, у симуляторі). Оберіть фото з галереї.";
+"add_meal_photo_comment_label" = "Коментар для AI (опціонально)";
+"add_meal_photo_comment_placeholder" = "Напр.: 200 г гречки, курка на грилі без олії, 1 ст. л. соусу";
+"add_meal_analyze_photo_button" = "Аналізувати фото";
+"add_meal_analyzing" = "Аналізую…";
+"add_meal_text_section" = "Опишіть прийом їжі";
+"add_meal_text_placeholder" = "Напр.: Вівсянка 60 г сухої на воді, 1 банан, 15 г арахісової пасти";
+"add_meal_text_footer" = "Працює з усіма AI-провайдерами, включно з текстовими моделями.";
+"add_meal_analyze_text_button" = "Аналізувати текст";
+
+/* Barcode */
+"barcode_section_title" = "Сканер штрих-кодів";
+"barcode_scan_button" = "Сканувати штрих-код";
+"barcode_scanner_unavailable_title" = "Сканер камери недоступний";
+"barcode_scanner_unavailable_subtitle" = "Сканування в реальному часі потребує фізичної камери iOS. Введіть штрих-код вручну нижче.";
+"barcode_scanner_fallback_hint" = "Живий сканер недоступний на цьому пристрої. Введіть штрих-код EAN/UPC вручну нижче.";
+"barcode_input_placeholder" = "Введіть штрих-код EAN-13 / UPC";
+"barcode_portion_section" = "Вага порції";
+"barcode_weight_label" = "Вага";
+"barcode_lookup_button" = "Знайти продукт";
+"barcode_searching" = "Пошук…";
+"barcode_manual_product_title" = "Додати відсутній продукт";
+"barcode_manual_product_footer" = "Продукт збережеться в локальному кеші на пристрої для миттєвого офлайн-доступу.";
+"barcode_product_name_placeholder" = "Назва продукту";
+"barcode_brand_placeholder" = "Бренд (опціонально)";
+"barcode_kcal_per_100g" = "Калорії / 100 г";
+"barcode_protein_per_100g" = "Білки / 100 г";
+"barcode_fat_per_100g" = "Жири / 100 г";
+"barcode_carbs_per_100g" = "Вуглеводи / 100 г";
+"barcode_save_manual_product_button" = "Зберегти продукт і продовжити";
+"barcode_add_missing_product_action" = "Продукту немає в базі? Внести КБЖВ на 100 г";
+
+/* Manual & Confirmation */
+"manual_meal_section" = "Поживність страви";
+"meal_dish_name_placeholder" = "Назва страви";
+"meal_weight_optional_label" = "Вага (опціонально)";
+"meal_calories_label" = "Калорії";
+"manual_continue_to_confirm" = "Перевірити та підтвердити";
+
+"meal_confirm_ai_confidence" = "Впевненість AI";
+"meal_confirm_type_and_portion" = "Прийом їжі та порція";
+"meal_confirm_portion_scale" = "Масштаб порції";
+"meal_confirm_nutrition_section" = "Поживна цінність";
+"meal_confirm_ingredients_section" = "Інгредієнти";
+"meal_confirm_no_ingredients" = "Окремі інгредієнти не вказані. За потреби додайте нижче.";
+"meal_confirm_add_ingredient" = "Додати інгредієнт";
+"meal_confirm_save_button" = "Зберегти страву";
+"ingredient_edit_title" = "Редагувати інгредієнт";
+"ingredient_name_placeholder" = "Назва інгредієнта";
+
+/* Errors */
+"error_title" = "Помилка";
+"error_missing_api_key" = "API-ключ AI не налаштовано. Додайте ключ у Налаштуваннях для AI-аналізу.";
+"error_invalid_api_key" = "Невалідний API-ключ для %@. Перевірте ключ у Налаштуваннях.";
+"error_quota_exceeded" = "Вичерпано ліміт або баланс у %@. Спробуйте пізніше або перевірте баланс провайдера.";
+"error_vision_not_supported" = "Модель %@ (%@) не підтримує фото-аналіз. Перемкніться на Текст (AI) або оберіть Vision-модель у Налаштуваннях.";
+"error_network_unavailable" = "Немає з'єднання з інтернетом. Ви можете користуватися ручним введенням або локальним кешем штрих-кодів.";
+"error_timeout" = "Час очікування запиту вичерпано. Спробуйте ще раз.";
+"error_provider_server" = "%@ повернув серверну помилку HTTP %d. Спробуйте трохи пізніше.";
+"error_invalid_ai_response" = "Не вдалося розібрати відповідь AI. Спробуйте ще раз або уточніть опис.";
+"error_barcode_not_found" = "Штрих-код %@ не знайдено в Open Food Facts. Ви можете додати продукт вручну нижче.";
+"error_invalid_barcode" = "Введіть коректний числовий штрих-код (8–14 цифр).";
+"error_validation_generic" = "Перевірте введені значення та спробуйте ще раз.";
+"error_unexpected" = "Сталася непередбачена помилка. Спробуйте ще раз.";
