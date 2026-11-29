@@ -1,5 +1,6 @@
 import Foundation
 import Shared
+import SwiftUI
 import UIKit
 
 extension Data {
@@ -69,6 +70,45 @@ enum IsoDateHelper {
         formatter.locale = AppLocaleSupport.locale(for: language)
         formatter.dateFormat = "d MMM"
         return formatter.string(from: date)
+    }
+
+    static func shortWeekday(forIso isoString: String, language: AppLanguage) -> String {
+        guard let date = date(fromIso: isoString) else { return isoString }
+        let formatter = DateFormatter()
+        formatter.locale = AppLocaleSupport.locale(for: language)
+        formatter.dateFormat = "EEE"
+        return formatter.string(from: date)
+    }
+
+    static func timeDate(fromHHmm hhmm: String) -> Date {
+        let parts = hhmm.split(separator: ":")
+        let hour = parts.first.flatMap { Int($0) } ?? 9
+        let minute = parts.count > 1 ? (Int(parts[1]) ?? 0) : 0
+        var components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        components.hour = min(max(hour, 0), 23)
+        components.minute = min(max(minute, 0), 59)
+        return Calendar.current.date(from: components) ?? Date()
+    }
+
+    static func hhmmString(from date: Date) -> String {
+        let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let hour = components.hour ?? 9
+        let minute = components.minute ?? 0
+        return String(format: "%02d:%02d", hour, minute)
+    }
+
+    static func weekdayName(isoDayOfWeek: Int32, language: AppLanguage) -> String {
+        let key: String
+        switch isoDayOfWeek {
+        case 1: key = "weekday_monday"
+        case 2: key = "weekday_tuesday"
+        case 3: key = "weekday_wednesday"
+        case 4: key = "weekday_thursday"
+        case 5: key = "weekday_friday"
+        case 6: key = "weekday_saturday"
+        default: key = "weekday_sunday"
+        }
+        return AppLocaleSupport.localizedString(key, language: language)
     }
 }
 
@@ -247,6 +287,103 @@ enum PresentationErrorFormatter {
             )
         case .invalidBarcode:
             return AppLocaleSupport.localizedString("error_invalid_barcode", language: language)
+        case .validationError(let payload):
+            return payload.message.isEmpty
+                ? AppLocaleSupport.localizedString("error_validation_generic", language: language)
+                : payload.message
+        case .unexpected(let payload):
+            return payload.message.isEmpty
+                ? AppLocaleSupport.localizedString("error_unexpected", language: language)
+                : payload.message
+        }
+    }
+}
+
+extension ChatToolActionType {
+    func localizedTitle(language: AppLanguage) -> String {
+        switch self {
+        case .logMeal:
+            return AppLocaleSupport.localizedString("chat_action_log_meal", language: language)
+        case .logWater:
+            return AppLocaleSupport.localizedString("chat_action_log_water", language: language)
+        case .logWeight:
+            return AppLocaleSupport.localizedString("chat_action_log_weight", language: language)
+        }
+    }
+
+    var systemImageName: String {
+        switch self {
+        case .logMeal: return "fork.knife"
+        case .logWater: return "drop.fill"
+        case .logWeight: return "scalemass.fill"
+        }
+    }
+
+    var tintColor: Color {
+        switch self {
+        case .logMeal: return .green
+        case .logWater: return .cyan
+        case .logWeight: return .purple
+        }
+    }
+}
+
+extension ProgressPeriod {
+    func localizedTitle(language: AppLanguage) -> String {
+        switch self {
+        case .days7:
+            return AppLocaleSupport.localizedString("progress_period_7d", language: language)
+        case .days30:
+            return AppLocaleSupport.localizedString("progress_period_30d", language: language)
+        case .days90:
+            return AppLocaleSupport.localizedString("progress_period_90d", language: language)
+        case .all:
+            return AppLocaleSupport.localizedString("progress_period_all", language: language)
+        }
+    }
+}
+
+extension BackupImportMode {
+    func localizedTitle(language: AppLanguage) -> String {
+        switch self {
+        case .replaceAll:
+            return AppLocaleSupport.localizedString("settings_backup_mode_replace", language: language)
+        case .merge:
+            return AppLocaleSupport.localizedString("settings_backup_mode_merge", language: language)
+        }
+    }
+}
+
+enum WeeklyReportErrorFormatter {
+    static func message(for error: WeeklyReportError, language: AppLanguage) -> String {
+        switch onEnum(of: error) {
+        case .missingApiKey:
+            return AppLocaleSupport.localizedString("error_missing_api_key", language: language)
+        case .invalidApiKey(let payload):
+            return AppLocaleSupport.localizedFormat(
+                "error_invalid_api_key",
+                language: language,
+                payload.provider.displayName
+            )
+        case .quotaOrBalanceExceeded(let payload):
+            return AppLocaleSupport.localizedFormat(
+                "error_quota_exceeded",
+                language: language,
+                payload.provider.displayName
+            )
+        case .networkUnavailable:
+            return AppLocaleSupport.localizedString("error_network_unavailable", language: language)
+        case .timeout:
+            return AppLocaleSupport.localizedString("error_timeout", language: language)
+        case .providerServerError(let payload):
+            return AppLocaleSupport.localizedFormat(
+                "error_provider_server",
+                language: language,
+                payload.provider.displayName,
+                Int(payload.httpStatus)
+            )
+        case .invalidAiResponse:
+            return AppLocaleSupport.localizedString("error_invalid_ai_response", language: language)
         case .validationError(let payload):
             return payload.message.isEmpty
                 ? AppLocaleSupport.localizedString("error_validation_generic", language: language)
