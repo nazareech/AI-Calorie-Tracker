@@ -4,12 +4,14 @@
 "widget_display_name" = "Daily Progress";
 "widget_description" = "Track daily calories, macros, and water intake.";
 
+/* Tabs */
 "tab_dashboard" = "Dashboard";
 "tab_assistant" = "Assistant";
 "tab_progress" = "Progress";
 "tab_friends" = "Friends";
 "tab_settings" = "Settings";
 
+/* Language & Common Actions */
 "settings_language_title" = "App Language";
 "language_uk" = "Українська";
 "language_en" = "English";
@@ -19,3 +21,338 @@
 "action_cancel" = "Cancel";
 "action_retry" = "Retry";
 "action_undo" = "Undo";
+"action_done" = "Done";
+"action_back" = "Back";
+"action_delete" = "Delete";
+"action_ok" = "OK";
+
+/* Units & Macros */
+"unit_cm" = "cm";
+"unit_kg" = "kg";
+"unit_g" = "g";
+"unit_ml" = "ml";
+"unit_kcal" = "kcal";
+
+"macro_protein" = "Protein";
+"macro_fat" = "Fat";
+"macro_carbs" = "Carbs";
+
+/* Dates */
+"date_today" = "Today";
+"date_yesterday" = "Yesterday";
+"date_tomorrow" = "Tomorrow";
+
+/* Placeholders & Deep Link Banners */
+"placeholder_coming_next" = "Coming in Phase 6.3b";
+"placeholder_assistant_subtitle" = "AI nutritionist chat with Function Calling and Monday weekly digests will appear here.";
+"placeholder_progress_subtitle" = "Weight trends, calorie history charts, and progress tracking controls will appear here.";
+"placeholder_friends_subtitle" = "End-to-end encrypted friend progress sharing and QR invites will appear here.";
+"placeholder_settings_subtitle" = "Profile, BYOK AI provider keys, notifications, HealthKit, and JSON backups will appear here.";
+"deeplink_weekly_report_banner" = "Opened via weekly report link — ready to generate last week's digest once Assistant UI is connected.";
+"deeplink_update_progress_banner" = "Opened via weekly progress reminder — ready to log your updated weight.";
+"deeplink_friend_invite_banner" = "Friend invite received from %@ (%@…).";
+
+/* Onboarding */
+"onboarding_title" = "Welcome";
+"onboarding_subtitle" = "Local-first AI calorie & nutrition tracking";
+"onboarding_section_biometrics" = "About You";
+"onboarding_nickname_placeholder" = "Your name or nickname";
+"onboarding_gender_label" = "Sex";
+"gender_male" = "Male";
+"gender_female" = "Female";
+"onboarding_birth_date_label" = "Birth Date";
+"onboarding_height_label" = "Height";
+"onboarding_weight_label" = "Weight";
+"onboarding_target_weight_toggle" = "Set target weight";
+"onboarding_target_weight_label" = "Target weight";
+"onboarding_section_activity_goal" = "Activity & Goal";
+"onboarding_activity_label" = "Activity Level";
+"activity_sedentary" = "Sedentary (little or no exercise)";
+"activity_light" = "Light (1–3 workouts/week)";
+"activity_moderate" = "Moderate (3–5 workouts/week)";
+"activity_active" = "Active (6–7 workouts/week)";
+"activity_very_active" = "Very Active (physical job / 2x daily)";
+"onboarding_goal_label" = "Goal";
+"goal_lose" = "Lose";
+"goal_maintain" = "Maintain";
+"goal_gain" = "Gain";
+"onboarding_preview_title" = "Daily Targets Preview";
+"onboarding_daily_calories" = "Daily Calorie Target";
+"onboarding_bmr_format" = "BMR: %d kcal";
+"onboarding_tdee_format" = "TDEE: %d kcal";
+"onboarding_safe_minimum_notice" = "Adjusted to the safe daily minimum calorie floor (1,200 kcal for women / 1,500 kcal for men).";
+"onboarding_water_target" = "Daily Water Target";
+"onboarding_disclaimer_title" = "Medical Disclaimer";
+"onboarding_disclaimer_body" = "NutriKey provides informational nutrition estimates calculated from your inputs and AI analysis. It is not medical advice and does not replace consultation with a healthcare professional.";
+"onboarding_disclaimer_accept" = "I understand and accept";
+"onboarding_complete_button" = "Start Tracking";
+
+/* Dashboard */
+"dashboard_add_meal" = "Add Meal";
+"dashboard_pick_date" = "Select Date";
+"dashboard_jump_today" = "Jump to Today";
+"dashboard_section_nutrition" = "Calories & Macros";
+"dashboard_remaining" = "Remaining";
+"dashboard_over_target" = "Over target";
+"dashboard_consumed" = "Consumed";
+"dashboard_target" = "Daily Target";
+"dashboard_burned_bonus_format" = "+%d burned included";
+"dashboard_section_water" = "Hydration";
+"dashboard_section_activity" = "Activity & Apple Health";
+"dashboard_steps_label" = "Steps";
+"dashboard_burned_label" = "Active Burn";
+"dashboard_healthkit_banner" = "Connect Apple Health to sync daily steps and active calories automatically.";
+"dashboard_healthkit_connect" = "Allow Apple Health";
+"dashboard_weekly_banner_title" = "Last week is complete";
+"dashboard_weekly_banner_subtitle" = "Week of %@ — generate your AI weekly summary";
+"dashboard_section_meals" = "Meals";
+"dashboard_meals_empty_title" = "No meals logged yet";
+"dashboard_meals_empty_subtitle" = "Add your first meal using AI photo, text, barcode scan, or manual entry.";
+"meal_macros_inline_format" = "P %@g · F %@g · C %@g";
+"meal_more_ingredients_format" = "+%d more ingredients";
+
+/* Meal Types & Modes */
+"meal_type_breakfast" = "Breakfast";
+"meal_type_lunch" = "Lunch";
+"meal_type_dinner" = "Dinner";
+"meal_type_snack" = "Snack";
+
+"meal_mode_photo" = "Photo (AI)";
+"meal_mode_text" = "Text (AI)";
+"meal_mode_barcode" = "Barcode";
+"meal_mode_manual" = "Manual";
+
+/* Add Meal */
+"add_meal_title" = "Add Meal";
+"add_meal_edit_title" = "Edit Meal";
+"add_meal_confirm_title" = "Confirm Meal";
+"add_meal_saved" = "Meal saved!";
+"add_meal_mode_label" = "Input Mode";
+"add_meal_type_label" = "Meal Type";
+"add_meal_vision_blocked_title" = "Photo analysis unavailable";
+"add_meal_switch_to_text_ai" = "Switch to Text (AI)";
+"add_meal_missing_key_hint" = "Configure your AI provider API key in Settings to use AI analysis, or use Barcode / Manual modes offline.";
+"add_meal_photo_section" = "Meal Photo";
+"add_meal_photo_empty_hint" = "Pick a photo from your library or take one with the camera.";
+"add_meal_pick_gallery" = "Gallery";
+"add_meal_take_photo" = "Camera";
+"add_meal_camera_unavailable_hint" = "Camera is unavailable on this device (e.g. Simulator). Use Gallery to choose a photo.";
+"add_meal_photo_comment_label" = "Optional Note for AI";
+"add_meal_photo_comment_placeholder" = "e.g., 200g buckwheat, grilled chicken without oil, 1 tbsp sauce";
+"add_meal_analyze_photo_button" = "Analyze Photo";
+"add_meal_analyzing" = "Analyzing…";
+"add_meal_text_section" = "Describe Your Meal";
+"add_meal_text_placeholder" = "e.g., 60g dry oats cooked in water, 1 banana, 15g peanut butter";
+"add_meal_text_footer" = "Works with all configured AI providers, including text-only models.";
+"add_meal_analyze_text_button" = "Analyze Text";
+
+/* Barcode */
+"barcode_section_title" = "Barcode Scanner";
+"barcode_scan_button" = "Scan Barcode";
+"barcode_scanner_unavailable_title" = "Camera Scanner Unavailable";
+"barcode_scanner_unavailable_subtitle" = "Live barcode scanning requires a supported physical iOS camera. Enter the barcode manually below.";
+"barcode_scanner_fallback_hint" = "Live camera scanner is unavailable on this device. Enter the EAN/UPC barcode manually below.";
+"barcode_input_placeholder" = "Enter EAN-13 / UPC barcode";
+"barcode_portion_section" = "Portion Weight";
+"barcode_weight_label" = "Weight";
+"barcode_lookup_button" = "Find Product";
+"barcode_searching" = "Searching…";
+"barcode_manual_product_title" = "Add Missing Product";
+"barcode_manual_product_footer" = "Saved locally to your device cache for instant offline reuse next time.";
+"barcode_product_name_placeholder" = "Product name";
+"barcode_brand_placeholder" = "Brand (optional)";
+"barcode_kcal_per_100g" = "Calories / 100g";
+"barcode_protein_per_100g" = "Protein / 100g";
+"barcode_fat_per_100g" = "Fat / 100g";
+"barcode_carbs_per_100g" = "Carbs / 100g";
+"barcode_save_manual_product_button" = "Save Product & Continue";
+"barcode_add_missing_product_action" = "Product not found? Enter nutrition per 100g";
+
+/* Manual & Confirmation */
+"manual_meal_section" = "Meal Nutrition";
+"meal_dish_name_placeholder" = "Dish name";
+"meal_weight_optional_label" = "Weight (optional)";
+"meal_calories_label" = "Calories";
+"manual_continue_to_confirm" = "Review & Confirm";
+
+"meal_confirm_ai_confidence" = "AI Confidence";
+"meal_confirm_type_and_portion" = "Meal Type & Portion";
+"meal_confirm_portion_scale" = "Scale Portion";
+"meal_confirm_nutrition_section" = "Nutrition Details";
+"meal_confirm_ingredients_section" = "Ingredients";
+"meal_confirm_no_ingredients" = "No individual ingredients listed. Add one below if needed.";
+"meal_confirm_add_ingredient" = "Add Ingredient";
+"meal_confirm_save_button" = "Save Meal";
+"ingredient_edit_title" = "Edit Ingredient";
+"ingredient_name_placeholder" = "Ingredient name";
+
+/* Errors */
+"error_title" = "Error";
+"error_missing_api_key" = "No AI API key configured. Add your key in Settings to enable AI analysis.";
+"error_invalid_api_key" = "Invalid API key for %@. Please check your key in Settings.";
+"error_quota_exceeded" = "API rate limit or balance exceeded for %@. Please try again later or check your billing.";
+"error_vision_not_supported" = "Model %@ (%@) does not support photo analysis. Switch to Text (AI) or choose a vision-capable model in Settings.";
+"error_network_unavailable" = "No internet connection. You can still use Manual entry or cached barcodes offline.";
+"error_timeout" = "The request timed out. Please try again.";
+"error_provider_server" = "%@ returned server error HTTP %d. Please try again shortly.";
+"error_invalid_ai_response" = "Could not parse AI nutrition response. Please retry or adjust your description.";
+"error_barcode_not_found" = "Barcode %@ was not found in Open Food Facts. You can add this product manually below.";
+"error_invalid_barcode" = "Please enter a valid numeric barcode (8–14 digits).";
+"error_validation_generic" = "Please check the entered values and try again.";
+"error_unexpected" = "Something went wrong. Please try again.";
+
+/* Weekdays */
+"weekday_monday" = "Monday";
+"weekday_tuesday" = "Tuesday";
+"weekday_wednesday" = "Wednesday";
+"weekday_thursday" = "Thursday";
+"weekday_friday" = "Friday";
+"weekday_saturday" = "Saturday";
+"weekday_sunday" = "Sunday";
+
+/* AI Chat */
+"chat_weekly_digest_button" = "Weekly Report";
+"chat_clear_history" = "Clear History";
+"chat_clear_confirm_title" = "Clear chat history?";
+"chat_clear_confirm_message" = "This deletes local chat messages on this device. Already logged meals, water, and weights are not removed.";
+"chat_missing_key_banner" = "Configure an AI API key in Settings to chat with your nutrition assistant.";
+"chat_open_settings" = "Settings";
+"chat_empty_title" = "AI Nutrition Assistant";
+"chat_empty_subtitle" = "Ask about your daily balance or log meals, water, and weight directly in chat with one-tap Undo.";
+"chat_suggestion_meal" = "Log 200g 5% cottage cheese and an apple for a snack";
+"chat_suggestion_water" = "I just drank 500 ml of water";
+"chat_suggestion_advice" = "How many protein grams do I still need today?";
+"chat_open_weekly_digest" = "Open Weekly Statistics & AI Digest";
+"chat_thinking" = "Assistant is thinking…";
+"chat_input_placeholder" = "Ask a question or log a meal…";
+"chat_send_button" = "Send";
+"chat_action_log_meal" = "Meal Logged";
+"chat_action_log_water" = "Water Logged";
+"chat_action_log_weight" = "Weight Logged";
+"chat_action_undone" = "Undone";
+
+/* Progress */
+"progress_period_label" = "Period";
+"progress_period_7d" = "7d";
+"progress_period_30d" = "30d";
+"progress_period_90d" = "90d";
+"progress_period_all" = "All";
+"progress_section_weight" = "Weight Trend";
+"progress_current_weight" = "Current";
+"progress_target_weight" = "Target";
+"progress_period_delta" = "Change";
+"progress_chart_empty" = "Log at least one weight measurement to visualize your trend.";
+"progress_log_weight_button" = "Log Weight";
+"progress_log_weight_section" = "New Weight Entry";
+"progress_weight_note_placeholder" = "Note (optional)";
+"progress_section_weekly_reports" = "Weekly Reports";
+"progress_latest_weekly_report_title" = "Last Completed Week";
+"progress_latest_weekly_report_subtitle" = "View offline 7-day analytics & generate AI digest";
+"progress_reports_archive_empty" = "Generated weekly AI digests will appear here.";
+"progress_section_weight_history" = "Weight History";
+"progress_weight_empty" = "No weight entries for this period yet.";
+"progress_disabled_title" = "Progress Tracking Paused";
+"progress_disabled_subtitle" = "Progress charts and weekly reminders are currently turned off. All of your historical weight logs and weekly reports remain safely stored on this device.";
+"progress_open_settings_button" = "Open Settings";
+"progress_enable_now_button" = "Enable Progress Tracking";
+
+/* Weekly Report */
+"weekly_report_title" = "Weekly Report";
+"weekly_report_offline_subtitle" = "100% local statistics from your diary";
+"weekly_chart_title" = "7-Day Calories vs Target";
+"weekly_local_stats_section" = "Weekly Summary";
+"weekly_stat_logged_days" = "Logged Days";
+"weekly_stat_days_on_target" = "Days on Target";
+"weekly_stat_avg_calories" = "Avg Calories";
+"weekly_stat_avg_steps" = "Avg Steps";
+"weekly_stat_avg_water" = "Avg Water";
+"weekly_stat_weight_delta" = "Weight Delta";
+"weekly_quick_weight_title" = "Update Your Weight";
+"weekly_quick_weight_subtitle" = "No weight was logged for this week yet. Add your current weight so the trend is included in your summary.";
+"weekly_ai_digest_section" = "AI Weekly Digest";
+"weekly_ai_foreground_note" = "AI reports are generated only on demand in the foreground — never automatically in the background.";
+"weekly_active_provider_label" = "Active AI";
+"weekly_generate_ai_button" = "Generate AI Weekly Digest";
+"weekly_regenerate_ai_button" = "Regenerate AI Weekly Digest";
+"weekly_generating_ai" = "Generating digest…";
+"weekly_archive_section" = "Saved Weekly Reports";
+
+/* Friends */
+"friends_my_profile_section" = "My Invite QR";
+"friends_my_qr_title" = "Share with Friends";
+"friends_copy_npub" = "Copy npub";
+"friends_copied" = "Copied";
+"friends_share_invite" = "Share";
+"friends_e2ee_privacy_note" = "End-to-end encrypted via Nostr (NIP-78). Only daily progress percentages, steps, and streak are shared — never meal photos, chat history, or weight.";
+"friends_sync_button" = "Sync Friends";
+"friends_sync_summary_format" = "Synced: sent %d · received %d · %d relays";
+"friends_list_section" = "Friends";
+"friends_empty_title" = "No friends added yet";
+"friends_empty_subtitle" = "Scan a friend's QR code or paste their nutrikey:// invite link to share daily progress.";
+"friends_add_button" = "Add Friend";
+"friends_metric_calories" = "Calories";
+"friends_metric_water" = "Water";
+"friends_streak_format" = "%dd streak";
+"friends_no_progress_today" = "No synced progress for today yet.";
+"friends_share_exact_numbers" = "Share exact calorie numbers";
+"friends_goal_on_track" = "On target";
+"friends_goal_in_progress" = "In progress";
+"friends_invite_prefilled_notice" = "Invite link detected — confirm below to add this friend.";
+"friends_add_qr_or_link_section" = "Scan QR or Paste Invite Link";
+"friends_scan_qr_button" = "Scan Friend QR Code";
+"friends_qr_scanner_unavailable_title" = "QR Scanner Unavailable";
+"friends_qr_scanner_unavailable_subtitle" = "Live QR scanning requires a supported physical iOS camera. Paste the invite link manually instead.";
+"friends_qr_scanner_fallback_hint" = "Camera QR scanner is unavailable on this device (e.g. Simulator). Paste a nutrikey:// invite link below.";
+"friends_invite_link_placeholder" = "nutrikey://friend?pubkey=…&name=…";
+"friends_add_by_link_button" = "Add from Invite Link";
+"friends_add_manual_section" = "Or Add by Public Key";
+"friends_name_placeholder" = "Friend's name";
+"friends_pubkey_placeholder" = "npub1… or 64-char hex public key";
+"friends_add_confirm_button" = "Add Friend";
+
+/* Settings */
+"settings_profile_section" = "Profile";
+"settings_ai_section" = "AI Provider (BYOK)";
+"settings_ai_byok_footer" = "Requests go directly from your device to your chosen AI provider. API keys are stored only in Apple Keychain.";
+"settings_ai_provider_label" = "Provider";
+"settings_ai_active_tag" = "Active";
+"settings_ai_model_label" = "Model ID";
+"settings_ai_model_placeholder" = "Enter model ID";
+"settings_ai_base_url_label" = "Custom Base URL (optional)";
+"settings_ai_supports_vision" = "Model supports photo analysis (Vision)";
+"settings_ai_api_key_label" = "API Key";
+"settings_ai_key_saved_badge" = "Saved in Keychain";
+"settings_ai_key_not_set_badge" = "Not set";
+"settings_ai_key_enter_placeholder" = "Paste API key";
+"settings_ai_key_replace_placeholder" = "Enter new key to replace saved key";
+"settings_ai_test_connection" = "Test Connection";
+"settings_ai_save_activate" = "Save & Activate";
+"settings_ai_testing" = "Testing connection…";
+"settings_ai_test_success" = "Connection verified successfully!";
+"settings_ai_delete_key_button" = "Delete Saved API Key";
+"settings_ai_delete_key_confirm_title" = "Delete API Key?";
+"settings_ai_delete_key_confirm_message" = "Remove the stored %@ API key from Apple Keychain?";
+"settings_tracking_notifications_section" = "Nutrition, Progress & Notifications";
+"settings_add_burned_calories" = "Add burned calories to daily target";
+"settings_progress_tracking_enabled" = "Enable progress tracking";
+"settings_progress_tracking_footer" = "Turning off progress tracking pauses local reminders and hides progress charts, while preserving all historical weight logs and weekly reports.";
+"settings_weekly_reminder_toggle" = "Weekly weight & data reminder";
+"settings_reminder_day_label" = "Reminder Day";
+"settings_reminder_time_label" = "Reminder Time";
+"settings_weekly_report_prompt_toggle" = "Monday weekly digest prompt";
+"settings_weekly_report_time_label" = "Monday Prompt Time";
+"settings_backup_section" = "Local JSON Backup";
+"settings_backup_no_keys_note" = "API keys are never exported into JSON backup files and stay strictly inside Apple Keychain.";
+"settings_backup_export_button" = "Export JSON Backup";
+"settings_backup_import_button" = "Import JSON Backup";
+"settings_backup_preview_title" = "Backup Preview";
+"settings_backup_preview_counts" = "Meals: %d · Water: %d · Weights: %d · Reports: %d · Friends: %d";
+"settings_backup_schema_version" = "Schema v%d · App %@";
+"settings_backup_mode_label" = "Restore Mode";
+"settings_backup_mode_replace" = "Replace All";
+"settings_backup_mode_merge" = "Merge";
+"settings_backup_confirm_import" = "Restore Backup";
+"settings_backup_import_success" = "Backup restored (%d meals, %d weight entries).";
+"settings_about_section" = "About & Medical Disclaimer";
+"settings_app_version_label" = "Version";
+"settings_local_first_note" = "100% Local-First & BYOK: NutriKey has no backend servers. Your nutrition diary stays on your device.";
