@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 
 data class OnboardingUiState(
@@ -159,19 +161,21 @@ class OnboardingViewModel(
             appLanguage = current.selectedLanguage,
         )
 
-        onboardingProfileUseCase(input = input, recordInitialWeightLog = true).fold(
-            onSuccess = {
-                _uiState.update { it.copy(isSaving = false, isCompleted = true, submissionError = null) }
-            },
-            onFailure = { err ->
-                _uiState.update {
-                    it.copy(
-                        isSaving = false,
-                        submissionError = err.message ?: "Failed to save onboarding profile",
-                    )
-                }
-            },
-        )
+        withContext(NonCancellable) {
+            onboardingProfileUseCase(input = input, recordInitialWeightLog = true).fold(
+                onSuccess = {
+                    _uiState.update { it.copy(isSaving = false, isCompleted = true, submissionError = null) }
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            submissionError = err.message ?: "Failed to save onboarding profile",
+                        )
+                    }
+                },
+            )
+        }
     }
 
     fun clearError() {

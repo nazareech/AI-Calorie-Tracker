@@ -30,6 +30,20 @@ class SaveUserProfileUseCase(
     private val notificationRescheduler: ProgressNotificationRescheduler = NoOpProgressNotificationRescheduler,
 ) {
     suspend operator fun invoke(input: SaveUserProfileInput): Result<SaveUserProfileResult> {
+        val saved = saveProfileOnly(input)
+        if (saved.isSuccess) {
+            publishPostCommitEffects()
+        }
+        return saved
+    }
+
+    /**
+     * Persists `user_profile` and today's `daily_target_snapshots` without running reactive
+     * post-commit side effects (`WidgetSnapshotPublisher`, `RescheduleNotificationsUseCase`).
+     * Callers executing inside a larger SQLite transaction MUST call [publishPostCommitEffects]
+     * only after the transaction has committed and released the writer connection.
+     */
+    internal suspend fun saveProfileOnly(input: SaveUserProfileInput): Result<SaveUserProfileResult> {
         val trimmedNickname = input.nickname.trim()
         if (trimmedNickname.isEmpty()) {
             return Result.failure(IllegalArgumentException("Nickname must not be blank"))
@@ -126,9 +140,6 @@ class SaveUserProfileUseCase(
                 snapshot = todaySnapshot,
             )
 
-            widgetPublisher.publishTodaySnapshot()
-            notificationRescheduler.reschedule()
-
             Result.success(
                 SaveUserProfileResult(
                     profile = profile,
@@ -140,6 +151,11 @@ class SaveUserProfileUseCase(
             if (t is CancellationException) throw t
             Result.failure(t)
         }
+    }
+
+    internal suspend fun publishPostCommitEffects() {
+        widgetPublisher.publishTodaySnapshot()
+        notificationRescheduler.reschedule()
     }
 
     companion object {
