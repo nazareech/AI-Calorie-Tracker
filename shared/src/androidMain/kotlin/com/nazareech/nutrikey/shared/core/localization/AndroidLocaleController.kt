@@ -1,5 +1,7 @@
 package com.nazareech.nutrikey.shared.core.localization
 
+import android.os.Handler
+import android.os.Looper
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.nazareech.nutrikey.shared.core.AppLanguage
@@ -14,8 +16,14 @@ class AndroidLocaleController : PlatformLocaleController {
     }
 
     override fun applyLanguage(language: AppLanguage) {
-        AppCompatDelegate.setApplicationLocales(
-            LocaleListCompat.forLanguageTags(language.code),
-        )
+        val locales = LocaleListCompat.forLanguageTags(language.code)
+        val mainLooper = runCatching { Looper.getMainLooper() }.getOrNull()
+        if (mainLooper != null && Looper.myLooper() != mainLooper) {
+            Handler(mainLooper).post {
+                AppCompatDelegate.setApplicationLocales(locales)
+            }
+        } else {
+            AppCompatDelegate.setApplicationLocales(locales)
+        }
     }
 }

@@ -1,63 +1,54 @@
 package com.nazareech.nutrikey.android
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import com.nazareech.nutrikey.android.ui.common.KmpViewModelWrapper
+import com.nazareech.nutrikey.android.ui.navigation.NutriKeyAppRoot
 import com.nazareech.nutrikey.android.ui.theme.NutriKeyTheme
-import com.nazareech.nutrikey.shared.core.PlatformInfo
+import com.nazareech.nutrikey.shared.presentation.launch.AppLaunchViewModel
+import org.koin.android.ext.android.get
 
 class MainActivity : AppCompatActivity() {
+
+    private val launchHolder: KmpViewModelWrapper<AppLaunchViewModel> by viewModels {
+        KmpViewModelWrapper.factory(
+            create = { get<AppLaunchViewModel>() },
+            onClear = { it.clear() },
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        if (savedInstanceState == null) {
+            handleDeepLinkIntent(intent)
+        }
+
         setContent {
             NutriKeyTheme {
-                NutriKeyBootstrapScreen(platform = PlatformInfo.name())
+                NutriKeyAppRoot(appLaunchViewModel = launchHolder.shared)
             }
         }
     }
-}
 
-@Composable
-private fun NutriKeyBootstrapScreen(platform: String) {
-    Scaffold { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = stringResource(R.string.bootstrap_subtitle),
-                style = MaterialTheme.typography.bodyLarge,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.bootstrap_platform_label, platform),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    override fun onStart() {
+        super.onStart()
+        launchHolder.shared.onAppForegrounded()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        val uriString = intent?.dataString ?: return
+        launchHolder.shared.handleDeepLinkUri(uriString)
     }
 }
