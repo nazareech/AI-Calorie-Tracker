@@ -91,15 +91,21 @@ class AiProviderRepository(
             .getOrElse { return Result.failure(it) }
             ?: return Result.failure(AiError.MissingApiKey(providerType))
 
+        val sanitizedSecret = AiProviderDefaults.sanitizeApiKey(storedSecret.reveal())
+            .takeIf { it.isNotEmpty() }
+            ?.let(::SecretValue)
+            ?: return Result.failure(AiError.MissingApiKey(providerType))
+
         val effectiveBaseUrl = activeEntity.customBaseUrl
-            ?.takeIf { it.isNotBlank() }
+            ?.let(AiProviderDefaults::sanitizeBaseUrl)
+            ?.takeIf { it.isNotEmpty() }
             ?: AiProviderDefaults.defaultBaseUrl(providerType)
 
         return Result.success(
             ActiveAiConfig(
                 providerType = providerType,
-                apiKey = storedSecret,
-                modelId = activeEntity.selectedModel,
+                apiKey = sanitizedSecret,
+                modelId = AiProviderDefaults.normalizeModelId(providerType, activeEntity.selectedModel),
                 baseUrl = effectiveBaseUrl,
                 supportsVision = activeEntity.supportsVision,
             ),
@@ -122,8 +128,8 @@ class AiProviderRepository(
         apiKey: SecretValue? = null,
         activate: Boolean = false,
     ): Result<Unit> {
-        val trimmedModel = selectedModel.trim()
-        if (trimmedModel.isEmpty()) {
+        val normalizedModel = AiProviderDefaults.normalizeModelId(providerType, selectedModel)
+        if (normalizedModel.isEmpty()) {
             return Result.failure(IllegalArgumentException("Selected model ID must not be blank"))
         }
 
@@ -131,12 +137,14 @@ class AiProviderRepository(
             saveApiKey(providerType, apiKey).onFailure { return Result.failure(it) }
         }
 
-        val normalizedBaseUrl = customBaseUrl?.trim()?.takeIf { it.isNotEmpty() }
+        val normalizedBaseUrl = customBaseUrl
+            ?.let(AiProviderDefaults::sanitizeBaseUrl)
+            ?.takeIf { it.isNotEmpty() }
         val existing = configDao.getByProviderType(providerType.name)
         configDao.upsert(
             AiProviderConfigEntity(
                 providerType = providerType.name,
-                selectedModel = trimmedModel,
+                selectedModel = normalizedModel,
                 customBaseUrl = normalizedBaseUrl,
                 supportsVision = supportsVision,
                 isActive = existing?.isActive ?: false,
@@ -170,10 +178,15 @@ class AiProviderRepository(
     suspend fun saveApiKey(
         providerType: AiProviderType,
         apiKey: SecretValue,
-    ): Result<Unit> =
-        secureKeyStorage.putSecret(SecretSlot.AiApiKey(providerType), apiKey).onSuccess {
+    ): Result<Unit> {
+        val sanitized = AiProviderDefaults.sanitizeApiKey(apiKey.reveal())
+        if (sanitized.isEmpty()) {
+            return Result.failure(IllegalArgumentException("API key must not be blank"))
+        }
+        return secureKeyStorage.putSecret(SecretSlot.AiApiKey(providerType), SecretValue(sanitized)).onSuccess {
             secretRevision.value += 1
         }
+    }
 
     suspend fun deleteApiKey(providerType: AiProviderType): Result<Unit> =
         secureKeyStorage.deleteSecret(SecretSlot.AiApiKey(providerType)).onSuccess {
@@ -197,25 +210,30 @@ class AiProviderRepository(
         customBaseUrl: String? = null,
         supportsVision: Boolean = AiProviderDefaults.supportsVision(providerType, modelId),
     ): Result<Unit> {
-        val trimmedModel = modelId.trim()
-        if (trimmedModel.isEmpty()) {
+        val normalizedModel = AiProviderDefaults.normalizeModelId(providerType, modelId)
+        if (normalizedModel.isEmpty()) {
             return Result.failure(IllegalArgumentException("Model ID must not be blank"))
         }
 
-        val effectiveKey = draftApiKey
+        val rawEffectiveKey = draftApiKey
             ?: secureKeyStorage.getSecret(SecretSlot.AiApiKey(providerType))
                 .getOrElse { return Result.failure(it) }
             ?: return Result.failure(AiError.MissingApiKey(providerType))
 
+        val sanitizedKey = AiProviderDefaults.sanitizeApiKey(rawEffectiveKey.reveal())
+            .takeIf { it.isNotEmpty() }
+            ?.let(::SecretValue)
+            ?: return Result.failure(AiError.MissingApiKey(providerType))
+
         val effectiveBaseUrl = customBaseUrl
-            ?.trim()
+            ?.let(AiProviderDefaults::sanitizeBaseUrl)
             ?.takeIf { it.isNotEmpty() }
             ?: AiProviderDefaults.defaultBaseUrl(providerType)
 
         val draftConfig = ActiveAiConfig(
             providerType = providerType,
-            apiKey = effectiveKey,
-            modelId = trimmedModel,
+            apiKey = sanitizedKey,
+            modelId = normalizedModel,
             baseUrl = effectiveBaseUrl,
             supportsVision = supportsVision,
         )

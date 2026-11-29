@@ -352,7 +352,7 @@ class WeeklyReportViewModel(
 
             is AiError.InvalidAiResponse -> WeeklyReportError.InvalidAiResponse(throwable.reason)
             is AiError.VisionNotSupported -> WeeklyReportError.InvalidAiResponse(throwable.message)
-            is AiError.RequestRejected -> WeeklyReportError.InvalidAiResponse(throwable.reason)
+            is AiError.RequestRejected -> WeeklyReportError.ValidationError(throwable.reason)
             is IllegalArgumentException -> WeeklyReportError.ValidationError(
                 throwable.message ?: "Invalid input",
             )

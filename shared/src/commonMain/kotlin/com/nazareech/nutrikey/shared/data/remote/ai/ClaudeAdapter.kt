@@ -13,6 +13,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -37,9 +38,10 @@ internal class ClaudeAdapter(
 
     override suspend fun validateConnection(config: ActiveAiConfig): Result<Unit> {
         validateConfig(config)?.let { return Result.failure(it) }
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
 
         val requestPayload = buildJsonObject {
-            put("model", config.modelId)
+            put("model", sanitizedModelId)
             put("max_tokens", VALIDATION_MAX_TOKENS)
             put(
                 "messages",
@@ -69,7 +71,7 @@ internal class ClaudeAdapter(
             return Result.failure(
                 AiError.VisionNotSupported(
                     provider = providerType,
-                    modelId = config.modelId,
+                    modelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId),
                 ),
             )
         }
@@ -159,8 +161,9 @@ internal class ClaudeAdapter(
     ): Result<AiChatResponse> {
         validateConfig(config)?.let { return Result.failure(it) }
 
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
         val requestPayload = buildJsonObject {
-            put("model", config.modelId)
+            put("model", sanitizedModelId)
             put("max_tokens", CHAT_MAX_TOKENS)
             put("temperature", CHAT_TEMPERATURE)
             put("system", systemPrompt)
@@ -229,8 +232,9 @@ internal class ClaudeAdapter(
     ): Result<String> {
         validateConfig(config)?.let { return Result.failure(it) }
 
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
         val requestPayload = buildJsonObject {
-            put("model", config.modelId)
+            put("model", sanitizedModelId)
             put("max_tokens", SUMMARY_MAX_TOKENS)
             put("temperature", SUMMARY_TEMPERATURE)
             put("system", systemPrompt)
@@ -274,7 +278,8 @@ internal class ClaudeAdapter(
         systemPrompt: String,
         baseMessages: List<JsonObject>,
     ): Result<MealAnalysisResult> {
-        val firstPayload = buildMealAnalysisPayload(config.modelId, systemPrompt, baseMessages)
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
+        val firstPayload = buildMealAnalysisPayload(sanitizedModelId, systemPrompt, baseMessages)
         val firstRawText = executeMessages(config, firstPayload).fold(
             onSuccess = { blocks -> blocks.filter { it.type == "text" }.mapNotNull { it.text }.joinToString("\n") },
             onFailure = { return Result.failure(it) },
@@ -294,7 +299,7 @@ internal class ClaudeAdapter(
                 put("content", promptBuilder.buildMealAnalysisRetryPrompt())
             },
         )
-        val retryPayload = buildMealAnalysisPayload(config.modelId, systemPrompt, retryMessages)
+        val retryPayload = buildMealAnalysisPayload(sanitizedModelId, systemPrompt, retryMessages)
         val retryRawText = executeMessages(config, retryPayload).fold(
             onSuccess = { blocks -> blocks.filter { it.type == "text" }.mapNotNull { it.text }.joinToString("\n") },
             onFailure = { return Result.failure(it) },
@@ -320,10 +325,14 @@ internal class ClaudeAdapter(
         config: ActiveAiConfig,
         requestPayload: JsonObject,
     ): Result<List<ClaudeContentBlockDto>> {
-        val endpoint = "${config.baseUrl.trimEnd('/')}/messages"
+        val sanitizedApiKey = AiProviderDefaults.sanitizeApiKey(config.apiKey.reveal())
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
+        val sanitizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(config.baseUrl)
+
+        val endpoint = "$sanitizedBaseUrl/messages"
         val httpResponse = try {
             httpClient.post(endpoint) {
-                header(CLAUDE_API_KEY_HEADER, config.apiKey.reveal())
+                header(CLAUDE_API_KEY_HEADER, sanitizedApiKey)
                 header(ANTHROPIC_VERSION_HEADER, ANTHROPIC_VERSION_VALUE)
                 contentType(ContentType.Application.Json)
                 setBody(requestPayload)
@@ -332,21 +341,27 @@ internal class ClaudeAdapter(
             return Result.failure(AiHttpErrorMapper.mapException(providerType, t))
         }
 
+        if (!httpResponse.status.isSuccess()) {
+            val errorBody = try {
+                httpResponse.bodyAsText()
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                ""
+            }
+            return Result.failure(
+                AiHttpErrorMapper.mapHttpError(
+                    provider = providerType,
+                    modelId = sanitizedModelId,
+                    statusCode = httpResponse.status.value,
+                    responseBody = errorBody,
+                ),
+            )
+        }
+
         val responseText = try {
             httpResponse.bodyAsText()
         } catch (t: Throwable) {
             return Result.failure(AiHttpErrorMapper.mapException(providerType, t))
-        }
-
-        if (!httpResponse.status.isSuccess()) {
-            return Result.failure(
-                AiHttpErrorMapper.mapHttpError(
-                    provider = providerType,
-                    modelId = config.modelId,
-                    statusCode = httpResponse.status.value,
-                    responseBody = responseText,
-                ),
-            )
         }
 
         val envelope = try {
@@ -381,8 +396,23 @@ internal class ClaudeAdapter(
                 reason = "Config provider=${config.providerType} does not match adapter=$providerType",
             )
         }
-        if (config.apiKey.reveal().isBlank()) {
+        if (AiProviderDefaults.sanitizeApiKey(config.apiKey.reveal()).isBlank()) {
             return AiError.MissingApiKey(providerType)
+        }
+        if (AiProviderDefaults.normalizeModelId(providerType, config.modelId).isBlank()) {
+            return AiError.RequestRejected(
+                provider = providerType,
+                httpStatus = 0,
+                reason = "Model ID must not be blank",
+            )
+        }
+        val sanitizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(config.baseUrl)
+        if (!AiProviderDefaults.isValidHttpBaseUrl(sanitizedBaseUrl)) {
+            return AiError.RequestRejected(
+                provider = providerType,
+                httpStatus = 0,
+                reason = "Invalid Base URL format. Must start with http:// or https://",
+            )
         }
         return null
     }

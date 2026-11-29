@@ -399,4 +399,71 @@ class OpenAiCompatibleAdapterTest {
         assertFalse(combinedLogs.contains(geminiQuerySecret), "Query key parameter leaked in Ktor logs")
         assertTrue(combinedLogs.contains("key=[REDACTED]"))
     }
+
+    @Test
+    fun sanitizesApiKeyModelIdAndBaseUrlAndParsesJsonErrorMessageOn404And503() = runTest {
+        var capturedAuth = ""
+        var capturedUrl = ""
+        var capturedBody = ""
+        val okClient = HttpClientFactory.createAiHttpClient(
+            engine = MockEngine { request ->
+                capturedUrl = request.url.toString()
+                capturedAuth = request.headers[HttpHeaders.Authorization].orEmpty()
+                capturedBody = (request.body as TextContent).text
+                respond(
+                    content = """{"choices":[{"message":{"role":"assistant","content":"pong"}}]}""",
+                    status = HttpStatusCode.OK,
+                    headers = jsonHeaders(),
+                )
+            },
+        )
+        val adapter = OpenAiCompatibleAdapter(AiProviderType.OPENAI, okClient, promptBuilder)
+        val okResult = adapter.validateConnection(
+            ActiveAiConfig(
+                providerType = AiProviderType.OPENAI,
+                apiKey = SecretValue(" \n sk-test-sanitized-key\r\n "),
+                modelId = "  gpt-4o-mini \n",
+                baseUrl = " https://api.openai.com/v1/ \r\n ",
+                supportsVision = true,
+            ),
+        )
+        assertTrue(okResult.isSuccess)
+        assertEquals("https://api.openai.com/v1/chat/completions", capturedUrl)
+        assertEquals("Bearer sk-test-sanitized-key", capturedAuth)
+        assertEquals("gpt-4o-mini", NutriKeyJson.parseToJsonElement(capturedBody).jsonObject["model"]?.jsonPrimitive?.content)
+        okClient.close()
+
+        val notFoundClient = HttpClientFactory.createAiHttpClient(
+            engine = MockEngine {
+                respond(
+                    content = """{"error":{"message":"The model 'gpt-invalid' does not exist","type":"invalid_request_error"}}""",
+                    status = HttpStatusCode.NotFound,
+                    headers = jsonHeaders(),
+                )
+            },
+        )
+        val notFoundErr = OpenAiCompatibleAdapter(AiProviderType.OPENAI, notFoundClient, promptBuilder)
+            .validateConnection(testConfig(modelId = "gpt-invalid"))
+            .exceptionOrNull() as AiError.RequestRejected
+        assertEquals(404, notFoundErr.httpStatus)
+        assertTrue(notFoundErr.reason.contains("The model 'gpt-invalid' does not exist"))
+        assertFalse(notFoundErr.reason.contains("{"))
+        notFoundClient.close()
+
+        val unavailableClient = HttpClientFactory.createAiHttpClient(
+            engine = MockEngine {
+                respond(
+                    content = """{"error":{"message":"Service temporarily overloaded"}}""",
+                    status = HttpStatusCode.ServiceUnavailable,
+                    headers = jsonHeaders(),
+                )
+            },
+        )
+        val unavailableErr = OpenAiCompatibleAdapter(AiProviderType.OPENAI, unavailableClient, promptBuilder)
+            .validateConnection(testConfig())
+            .exceptionOrNull() as AiError.ProviderServerError
+        assertEquals(503, unavailableErr.httpStatus)
+        assertEquals("Service temporarily overloaded", unavailableErr.reason)
+        unavailableClient.close()
+    }
 }
