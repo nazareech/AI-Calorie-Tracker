@@ -278,6 +278,15 @@ struct SettingsView: View {
                     .monospacedDigit()
             }
             .padding(.vertical, 2)
+
+            NavigationLink {
+                EditProfileView()
+            } label: {
+                Label(
+                    AppLocaleSupport.localizedString("settings_edit_profile_button", language: language),
+                    systemImage: "person.text.rectangle"
+                )
+            }
         }
     }
 
@@ -302,14 +311,29 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         ForEach(recommendedModels, id: \.id) { spec in
                             let isSelected = state.draftModelId == spec.id
+                            let badgeKey = spec.supportsVision
+                                ? "settings_ai_badge_vision"
+                                : "settings_ai_badge_text_only"
                             Button {
                                 host.viewModel.updateDraftModelId(modelId: spec.id)
                             } label: {
-                                HStack(spacing: 4) {
+                                HStack(spacing: 5) {
                                     Text(spec.displayName)
                                         .font(.caption.weight(.semibold))
-                                    Image(systemName: spec.supportsVision ? "eye.fill" : "text.alignleft")
-                                        .font(.caption2)
+                                    HStack(spacing: 3) {
+                                        Image(systemName: spec.supportsVision ? "eye.fill" : "text.alignleft")
+                                            .font(.caption2)
+                                        Text(AppLocaleSupport.localizedString(badgeKey, language: language))
+                                            .font(.caption2.weight(.medium))
+                                    }
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(
+                                        isSelected
+                                            ? Color.white.opacity(0.22)
+                                            : (spec.supportsVision ? Color.blue.opacity(0.14) : Color.secondary.opacity(0.18)),
+                                        in: Capsule()
+                                    )
                                 }
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)
