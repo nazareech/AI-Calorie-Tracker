@@ -170,14 +170,20 @@ class SettingsViewModel(
         if (state.isSavingProvider) return@launch
         _uiState.update { it.copy(isSavingProvider = true, errorMessage = null) }
 
-        val draftSecret = state.draftApiKeyInput.trim()
+        val draftSecret = AiProviderDefaults.sanitizeApiKey(state.draftApiKeyInput)
             .takeIf { it.isNotEmpty() }
             ?.let(::SecretValue)
+        val normalizedModel = AiProviderDefaults.normalizeModelId(
+            providerType = state.selectedProviderType,
+            rawModelId = state.draftModelId,
+        )
+        val normalizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(state.draftCustomBaseUrl)
+            .takeIf { it.isNotEmpty() }
 
         aiProviderRepository.saveProviderConfiguration(
             providerType = state.selectedProviderType,
-            selectedModel = state.draftModelId,
-            customBaseUrl = state.draftCustomBaseUrl.trim().takeIf { it.isNotEmpty() },
+            selectedModel = normalizedModel,
+            customBaseUrl = normalizedBaseUrl,
             supportsVision = state.draftSupportsVision,
             apiKey = draftSecret,
             activate = activate,
@@ -186,6 +192,8 @@ class SettingsViewModel(
                 _uiState.update {
                     it.copy(
                         isSavingProvider = false,
+                        draftModelId = normalizedModel,
+                        draftCustomBaseUrl = normalizedBaseUrl.orEmpty(),
                         draftApiKeyInput = "",
                         errorMessage = null,
                     )
@@ -233,15 +241,21 @@ class SettingsViewModel(
             it.copy(connectionTestState = ConnectionTestState.Testing, errorMessage = null)
         }
 
-        val draftKey = state.draftApiKeyInput.trim()
+        val draftKey = AiProviderDefaults.sanitizeApiKey(state.draftApiKeyInput)
             .takeIf { it.isNotEmpty() }
             ?.let(::SecretValue)
+        val normalizedModel = AiProviderDefaults.normalizeModelId(
+            providerType = state.selectedProviderType,
+            rawModelId = state.draftModelId,
+        )
+        val normalizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(state.draftCustomBaseUrl)
+            .takeIf { it.isNotEmpty() }
 
         aiProviderRepository.validateDraftConnection(
             providerType = state.selectedProviderType,
-            modelId = state.draftModelId,
+            modelId = normalizedModel,
             draftApiKey = draftKey,
-            customBaseUrl = state.draftCustomBaseUrl.trim().takeIf { it.isNotEmpty() },
+            customBaseUrl = normalizedBaseUrl,
             supportsVision = state.draftSupportsVision,
         ).fold(
             onSuccess = {

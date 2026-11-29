@@ -14,6 +14,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -44,9 +45,10 @@ internal class OpenAiCompatibleAdapter(
 
     override suspend fun validateConnection(config: ActiveAiConfig): Result<Unit> {
         validateConfig(config)?.let { return Result.failure(it) }
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
 
         val requestPayload = buildJsonObject {
-            put("model", config.modelId)
+            put("model", sanitizedModelId)
             put("max_tokens", 1)
             put(
                 "messages",
@@ -76,7 +78,7 @@ internal class OpenAiCompatibleAdapter(
             return Result.failure(
                 AiError.VisionNotSupported(
                     provider = providerType,
-                    modelId = config.modelId,
+                    modelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId),
                 ),
             )
         }
@@ -169,8 +171,9 @@ internal class OpenAiCompatibleAdapter(
     ): Result<AiChatResponse> {
         validateConfig(config)?.let { return Result.failure(it) }
 
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
         val requestPayload = buildJsonObject {
-            put("model", config.modelId)
+            put("model", sanitizedModelId)
             put("temperature", CHAT_TEMPERATURE)
             put(
                 "messages",
@@ -234,8 +237,9 @@ internal class OpenAiCompatibleAdapter(
     ): Result<String> {
         validateConfig(config)?.let { return Result.failure(it) }
 
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
         val requestPayload = buildJsonObject {
-            put("model", config.modelId)
+            put("model", sanitizedModelId)
             put("temperature", SUMMARY_TEMPERATURE)
             put(
                 "messages",
@@ -278,7 +282,8 @@ internal class OpenAiCompatibleAdapter(
         config: ActiveAiConfig,
         baseMessages: List<JsonObject>,
     ): Result<MealAnalysisResult> {
-        val firstPayload = buildMealAnalysisPayload(config.modelId, baseMessages)
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
+        val firstPayload = buildMealAnalysisPayload(sanitizedModelId, baseMessages)
         val firstRawText = executeCompletion(config, firstPayload).fold(
             onSuccess = { it.content.orEmpty() },
             onFailure = { return Result.failure(it) },
@@ -298,7 +303,7 @@ internal class OpenAiCompatibleAdapter(
                 put("content", promptBuilder.buildMealAnalysisRetryPrompt())
             },
         )
-        val retryPayload = buildMealAnalysisPayload(config.modelId, retryMessages)
+        val retryPayload = buildMealAnalysisPayload(sanitizedModelId, retryMessages)
         val retryRawText = executeCompletion(config, retryPayload).fold(
             onSuccess = { it.content.orEmpty() },
             onFailure = { return Result.failure(it) },
@@ -321,10 +326,14 @@ internal class OpenAiCompatibleAdapter(
         config: ActiveAiConfig,
         requestPayload: JsonObject,
     ): Result<OpenAiMessageDto> {
-        val endpoint = "${config.baseUrl.trimEnd('/')}/chat/completions"
+        val sanitizedApiKey = AiProviderDefaults.sanitizeApiKey(config.apiKey.reveal())
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
+        val sanitizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(config.baseUrl)
+
+        val endpoint = "$sanitizedBaseUrl/chat/completions"
         val httpResponse = try {
             httpClient.post(endpoint) {
-                header(HttpHeaders.Authorization, "Bearer ${config.apiKey.reveal()}")
+                header(HttpHeaders.Authorization, "Bearer $sanitizedApiKey")
                 contentType(ContentType.Application.Json)
                 setBody(requestPayload)
             }
@@ -332,21 +341,27 @@ internal class OpenAiCompatibleAdapter(
             return Result.failure(AiHttpErrorMapper.mapException(providerType, t))
         }
 
+        if (!httpResponse.status.isSuccess()) {
+            val errorBody = try {
+                httpResponse.bodyAsText()
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                ""
+            }
+            return Result.failure(
+                AiHttpErrorMapper.mapHttpError(
+                    provider = providerType,
+                    modelId = sanitizedModelId,
+                    statusCode = httpResponse.status.value,
+                    responseBody = errorBody,
+                ),
+            )
+        }
+
         val responseText = try {
             httpResponse.bodyAsText()
         } catch (t: Throwable) {
             return Result.failure(AiHttpErrorMapper.mapException(providerType, t))
-        }
-
-        if (!httpResponse.status.isSuccess()) {
-            return Result.failure(
-                AiHttpErrorMapper.mapHttpError(
-                    provider = providerType,
-                    modelId = config.modelId,
-                    statusCode = httpResponse.status.value,
-                    responseBody = responseText,
-                ),
-            )
         }
 
         val completion = try {
@@ -380,8 +395,23 @@ internal class OpenAiCompatibleAdapter(
                 reason = "Config provider=${config.providerType} does not match adapter=$providerType",
             )
         }
-        if (config.apiKey.reveal().isBlank()) {
+        if (AiProviderDefaults.sanitizeApiKey(config.apiKey.reveal()).isBlank()) {
             return AiError.MissingApiKey(providerType)
+        }
+        if (AiProviderDefaults.normalizeModelId(providerType, config.modelId).isBlank()) {
+            return AiError.RequestRejected(
+                provider = providerType,
+                httpStatus = 0,
+                reason = "Model ID must not be blank",
+            )
+        }
+        val sanitizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(config.baseUrl)
+        if (!AiProviderDefaults.isValidHttpBaseUrl(sanitizedBaseUrl)) {
+            return AiError.RequestRejected(
+                provider = providerType,
+                httpStatus = 0,
+                reason = "Invalid Base URL format. Must start with http:// or https://",
+            )
         }
         return null
     }

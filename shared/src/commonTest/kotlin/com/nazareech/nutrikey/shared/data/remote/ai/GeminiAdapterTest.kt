@@ -6,14 +6,18 @@ import com.nazareech.nutrikey.shared.core.crypto.SecretValue
 import com.nazareech.nutrikey.shared.data.remote.http.HttpClientFactory
 import com.nazareech.nutrikey.shared.domain.model.AiProviderType
 import com.nazareech.nutrikey.shared.domain.prompts.PromptBuilder
+import com.nazareech.nutrikey.shared.presentation.common.PresentationAiError
+import com.nazareech.nutrikey.shared.presentation.common.toPresentationAiError
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLParserException
 import io.ktor.http.content.TextContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.io.IOException
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -32,13 +36,15 @@ class GeminiAdapterTest {
     private fun jsonHeaders() = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
 
     private fun geminiConfig(
-        modelId: String = "gemini-2.5-flash",
+        modelId: String = AiProviderDefaults.defaultModel(AiProviderType.GEMINI).id,
         supportsVision: Boolean = true,
         apiKey: String = "synthetic-gemini-header-token",
+        baseUrl: String = AiProviderDefaults.defaultBaseUrl(AiProviderType.GEMINI),
     ) = ActiveAiConfig(
         providerType = AiProviderType.GEMINI,
         apiKey = SecretValue(apiKey),
         modelId = modelId,
+        baseUrl = baseUrl,
         supportsVision = supportsVision,
     )
 
@@ -86,8 +92,9 @@ class GeminiAdapterTest {
             language = AppLanguage.UK,
         ).getOrThrow()
 
+        assertEquals("gemini-flash-latest", AiProviderDefaults.defaultModel(AiProviderType.GEMINI).id)
         assertEquals(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
             capturedUrl,
         )
         assertFalse(capturedUrl.contains("key="), "Gemini API key must never be passed in query URL")
@@ -272,5 +279,136 @@ class GeminiAdapterTest {
             assertFalse(result.exceptionOrNull().toString().contains(secret))
             errClient.close()
         }
+    }
+
+    @Test
+    fun http404WithGeminiJsonMapsToValidationErrorWithoutRawJson() = runTest {
+        val gemini404Body = """
+            {
+              "error": {
+                "code": 404,
+                "message": "models/gemini-2.5-flash is not found for API version v1beta, or is not supported for generateContent.",
+                "status": "NOT_FOUND"
+              }
+            }
+        """.trimIndent()
+
+        val client = HttpClientFactory.createAiHttpClient(
+            engine = MockEngine { respond(gemini404Body, HttpStatusCode.NotFound, jsonHeaders()) },
+        )
+        val result = GeminiAdapter(client, promptBuilder)
+            .validateConnection(geminiConfig(modelId = "gemini-2.5-flash"))
+
+        assertTrue(result.isFailure)
+        val aiError = result.exceptionOrNull() as AiError.RequestRejected
+        assertEquals(404, aiError.httpStatus)
+        assertTrue(aiError.reason.contains("Model ID"))
+        assertTrue(aiError.reason.contains("Base URL"))
+        assertTrue(aiError.reason.contains("models/gemini-2.5-flash is not found"))
+        assertFalse(aiError.reason.contains("{"), "Must never surface raw JSON to users: ${aiError.reason}")
+        assertFalse(aiError.reason.contains("\"error\""))
+
+        val presentationError = aiError.toPresentationAiError()
+        assertTrue(
+            presentationError is PresentationAiError.ValidationError,
+            "HTTP 404 must map to ValidationError, not InvalidAiResponse (was $presentationError)",
+        )
+        assertFalse(presentationError.message.contains("{"))
+        client.close()
+    }
+
+    @Test
+    fun http503OverloadedMapsToProviderServerErrorNotNetworkUnavailable() = runTest {
+        val gemini503Body = """
+            {
+              "error": {
+                "code": 503,
+                "message": "The model is overloaded. Please try again later.",
+                "status": "UNAVAILABLE"
+              }
+            }
+        """.trimIndent()
+
+        val client = HttpClientFactory.createAiHttpClient(
+            engine = MockEngine { respond(gemini503Body, HttpStatusCode.ServiceUnavailable, jsonHeaders()) },
+        )
+        val result = GeminiAdapter(client, promptBuilder).validateConnection(geminiConfig())
+
+        assertTrue(result.isFailure)
+        val error = result.exceptionOrNull()
+        assertTrue(error is AiError.ProviderServerError, "Expected ProviderServerError, got $error")
+        assertEquals(503, error.httpStatus)
+        assertEquals("The model is overloaded. Please try again later.", error.reason)
+        assertFalse(error.message.contains("{"))
+
+        val presentationError = error.toPresentationAiError()
+        assertEquals(
+            PresentationAiError.ProviderServerError(AiProviderType.GEMINI, 503),
+            presentationError,
+        )
+        client.close()
+    }
+
+    @Test
+    fun normalizesModelsPrefixAndSanitizesApiKeyWithSpacesAndNewlines() = runTest {
+        var capturedUrl = ""
+        var capturedHeader = ""
+        val engine = MockEngine { request ->
+            capturedUrl = request.url.toString()
+            capturedHeader = request.headers[GeminiAdapter.GEMINI_API_KEY_HEADER].orEmpty()
+            // Also verify validateConnection succeeds on 200 OK even when thinking model returns empty parts
+            respond(
+                content = """{"candidates":[{"content":{"role":"model"},"finishReason":"MAX_TOKENS"}]}""",
+                status = HttpStatusCode.OK,
+                headers = jsonHeaders(),
+            )
+        }
+        val client = HttpClientFactory.createAiHttpClient(engine = engine)
+        val adapter = GeminiAdapter(client, promptBuilder)
+
+        val result = adapter.validateConnection(
+            geminiConfig(
+                modelId = "  models/gemini-flash-latest \r\n ",
+                apiKey = " \n synthetic-clean-gemini-key\r\n ",
+                baseUrl = " https://generativelanguage.googleapis.com/v1beta/ \n ",
+            ),
+        )
+
+        assertTrue(result.isSuccess, "Expected success but got ${result.exceptionOrNull()}")
+        assertEquals(
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+            capturedUrl,
+        )
+        assertEquals("synthetic-clean-gemini-key", capturedHeader)
+        client.close()
+    }
+
+    @Test
+    fun mapsIllegalArgumentUrlParserAndTimeoutExceptionsAccuratelyWithoutLeakingSecret() = runTest {
+        val secret = "synthetic-do-not-leak-header-value"
+
+        val illegalArgMapped = AiHttpErrorMapper.mapException(
+            provider = AiProviderType.GEMINI,
+            throwable = IllegalArgumentException("Unexpected char 0x0a at 12 in x-goog-api-key value: $secret"),
+        )
+        assertTrue(illegalArgMapped is AiError.RequestRejected)
+        assertFalse(illegalArgMapped.message.contains(secret))
+        assertTrue(illegalArgMapped.toPresentationAiError() is PresentationAiError.ValidationError)
+
+        val urlParserMapped = AiHttpErrorMapper.mapException(
+            provider = AiProviderType.GEMINI,
+            throwable = URLParserException("bad:// url", IllegalArgumentException("Invalid URL")),
+        )
+        assertTrue(urlParserMapped is AiError.RequestRejected)
+        assertTrue(urlParserMapped.toPresentationAiError() is PresentationAiError.ValidationError)
+
+        // Nested timeout exception wrapped inside IOException must still map to Timeout, not NetworkUnavailable.
+        class CustomTimeoutException : Exception("read timed out")
+        val wrappedTimeout = AiHttpErrorMapper.mapException(
+            provider = AiProviderType.GEMINI,
+            throwable = IOException("stream interrupted", CustomTimeoutException()),
+        )
+        assertTrue(wrappedTimeout is AiError.Timeout)
+        assertEquals(PresentationAiError.Timeout, wrappedTimeout.toPresentationAiError())
     }
 }

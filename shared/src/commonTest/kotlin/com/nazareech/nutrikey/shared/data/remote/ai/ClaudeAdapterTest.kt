@@ -267,4 +267,54 @@ class ClaudeAdapterTest {
             errClient.close()
         }
     }
+
+    @Test
+    fun sanitizesClaudeApiKeyAndParses404And503JsonErrorBodies() = runTest {
+        var capturedKey = ""
+        var capturedBody = ""
+        val okClient = HttpClientFactory.createAiHttpClient(
+            engine = MockEngine { request ->
+                capturedKey = request.headers[ClaudeAdapter.CLAUDE_API_KEY_HEADER].orEmpty()
+                capturedBody = (request.body as TextContent).text
+                respond(
+                    content = """{"content":[{"type":"text","text":"pong"}]}""",
+                    status = HttpStatusCode.OK,
+                    headers = jsonHeaders(),
+                )
+            },
+        )
+        val okResult = ClaudeAdapter(okClient, promptBuilder).validateConnection(
+            ActiveAiConfig(
+                providerType = AiProviderType.CLAUDE,
+                apiKey = SecretValue(" \r\n sk-ant-sanitized-key \n "),
+                modelId = "  claude-sonnet-4-20250514 \n ",
+                baseUrl = " https://api.anthropic.com/v1/ ",
+                supportsVision = true,
+            ),
+        )
+        assertTrue(okResult.isSuccess)
+        assertEquals("sk-ant-sanitized-key", capturedKey)
+        assertEquals(
+            "claude-sonnet-4-20250514",
+            NutriKeyJson.parseToJsonElement(capturedBody).jsonObject["model"]?.jsonPrimitive?.content,
+        )
+        okClient.close()
+
+        val notFoundClient = HttpClientFactory.createAiHttpClient(
+            engine = MockEngine {
+                respond(
+                    content = """{"type":"error","error":{"type":"not_found_error","message":"model: claude-missing"}}""",
+                    status = HttpStatusCode.NotFound,
+                    headers = jsonHeaders(),
+                )
+            },
+        )
+        val notFoundErr = ClaudeAdapter(notFoundClient, promptBuilder)
+            .validateConnection(claudeConfig(modelId = "claude-missing"))
+            .exceptionOrNull() as AiError.RequestRejected
+        assertEquals(404, notFoundErr.httpStatus)
+        assertTrue(notFoundErr.reason.contains("model: claude-missing"))
+        assertFalse(notFoundErr.reason.contains("{"))
+        notFoundClient.close()
+    }
 }

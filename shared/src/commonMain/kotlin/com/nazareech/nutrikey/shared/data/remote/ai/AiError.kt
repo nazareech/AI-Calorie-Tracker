@@ -74,9 +74,16 @@ sealed class AiError(
     class ProviderServerError(
         provider: AiProviderType,
         val httpStatus: Int,
+        val reason: String? = null,
     ) : AiError(
         provider = provider,
-        message = "Provider server error from provider=$provider (httpStatus=$httpStatus)",
+        message = buildString {
+            append("Provider server error from provider=$provider (httpStatus=$httpStatus)")
+            if (!reason.isNullOrBlank()) {
+                append(": ")
+                append(reason)
+            }
+        },
     )
 
     class RequestRejected(

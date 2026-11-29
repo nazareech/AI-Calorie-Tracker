@@ -107,17 +107,18 @@ class AiProviderRepositoryTest {
         val geminiSecret = "synthetic-gemini-stored-key"
         repository.saveProviderConfiguration(
             providerType = AiProviderType.GEMINI,
-            selectedModel = "gemini-2.5-flash",
-            apiKey = SecretValue(geminiSecret),
+            selectedModel = "models/gemini-flash-latest \n",
+            apiKey = SecretValue("  $geminiSecret\r\n "),
             activate = true,
         ).getOrThrow()
 
-        // Verify key lives ONLY in SecureKeyStorage, never in Room entity.
+        // Verify key lives ONLY in SecureKeyStorage, sanitized of whitespace/newlines, never in Room entity.
         assertEquals(
             geminiSecret,
             keyStorage.getSecret(SecretSlot.AiApiKey(AiProviderType.GEMINI)).getOrThrow()?.reveal(),
         )
         val persistedDbRow = requireNotNull(dao.getByProviderType("GEMINI"))
+        assertEquals("gemini-flash-latest", persistedDbRow.selectedModel)
         assertFalse(persistedDbRow.toString().contains(geminiSecret))
         assertTrue(persistedDbRow.isActive)
 

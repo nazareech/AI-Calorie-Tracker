@@ -13,6 +13,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -48,12 +49,16 @@ internal class GeminiAdapter(
             put(
                 "generationConfig",
                 buildJsonObject {
-                    put("maxOutputTokens", 1)
+                    put("maxOutputTokens", VALIDATION_MAX_OUTPUT_TOKENS)
                 },
             )
         }
 
-        return executeGenerateContent(config, requestPayload).map { Unit }
+        return executeGenerateContent(
+            config = config,
+            requestPayload = requestPayload,
+            allowEmptyParts = true,
+        ).map { Unit }
     }
 
     override suspend fun analyzeMealPhoto(
@@ -68,7 +73,7 @@ internal class GeminiAdapter(
             return Result.failure(
                 AiError.VisionNotSupported(
                     provider = providerType,
-                    modelId = config.modelId,
+                    modelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId),
                 ),
             )
         }
@@ -303,12 +308,17 @@ internal class GeminiAdapter(
     private suspend fun executeGenerateContent(
         config: ActiveAiConfig,
         requestPayload: JsonObject,
+        allowEmptyParts: Boolean = false,
     ): Result<List<GeminiPartDto>> {
+        val sanitizedApiKey = AiProviderDefaults.sanitizeApiKey(config.apiKey.reveal())
+        val sanitizedModelId = AiProviderDefaults.normalizeModelId(providerType, config.modelId)
+        val sanitizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(config.baseUrl)
+
         // Auth strictly via x-goog-api-key header — never append API key as query parameter.
-        val endpoint = "${config.baseUrl.trimEnd('/')}/models/${config.modelId}:generateContent"
+        val endpoint = "$sanitizedBaseUrl/models/$sanitizedModelId:generateContent"
         val httpResponse = try {
             httpClient.post(endpoint) {
-                header(GEMINI_API_KEY_HEADER, config.apiKey.reveal())
+                header(GEMINI_API_KEY_HEADER, sanitizedApiKey)
                 contentType(ContentType.Application.Json)
                 setBody(requestPayload)
             }
@@ -316,21 +326,27 @@ internal class GeminiAdapter(
             return Result.failure(AiHttpErrorMapper.mapException(providerType, t))
         }
 
+        if (!httpResponse.status.isSuccess()) {
+            val errorBody = try {
+                httpResponse.bodyAsText()
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                ""
+            }
+            return Result.failure(
+                AiHttpErrorMapper.mapHttpError(
+                    provider = providerType,
+                    modelId = sanitizedModelId,
+                    statusCode = httpResponse.status.value,
+                    responseBody = errorBody,
+                ),
+            )
+        }
+
         val responseText = try {
             httpResponse.bodyAsText()
         } catch (t: Throwable) {
             return Result.failure(AiHttpErrorMapper.mapException(providerType, t))
-        }
-
-        if (!httpResponse.status.isSuccess()) {
-            return Result.failure(
-                AiHttpErrorMapper.mapHttpError(
-                    provider = providerType,
-                    modelId = config.modelId,
-                    statusCode = httpResponse.status.value,
-                    responseBody = responseText,
-                ),
-            )
         }
 
         val envelope = try {
@@ -345,8 +361,8 @@ internal class GeminiAdapter(
             )
         }
 
-        val parts = envelope.candidates.firstOrNull()?.content?.parts
-        if (parts.isNullOrEmpty()) {
+        val parts = envelope.candidates.firstOrNull()?.content?.parts.orEmpty()
+        if (parts.isEmpty() && !allowEmptyParts) {
             return Result.failure(
                 AiError.InvalidAiResponse(
                     provider = providerType,
@@ -366,8 +382,23 @@ internal class GeminiAdapter(
                 reason = "Config provider=${config.providerType} does not match adapter=$providerType",
             )
         }
-        if (config.apiKey.reveal().isBlank()) {
+        if (AiProviderDefaults.sanitizeApiKey(config.apiKey.reveal()).isBlank()) {
             return AiError.MissingApiKey(providerType)
+        }
+        if (AiProviderDefaults.normalizeModelId(providerType, config.modelId).isBlank()) {
+            return AiError.RequestRejected(
+                provider = providerType,
+                httpStatus = 0,
+                reason = "Model ID must not be blank",
+            )
+        }
+        val sanitizedBaseUrl = AiProviderDefaults.sanitizeBaseUrl(config.baseUrl)
+        if (!AiProviderDefaults.isValidHttpBaseUrl(sanitizedBaseUrl)) {
+            return AiError.RequestRejected(
+                provider = providerType,
+                httpStatus = 0,
+                reason = "Invalid Base URL format. Must start with http:// or https://",
+            )
         }
         return null
     }
@@ -485,6 +516,7 @@ internal class GeminiAdapter(
 
     companion object {
         const val GEMINI_API_KEY_HEADER = "x-goog-api-key"
+        private const val VALIDATION_MAX_OUTPUT_TOKENS = 16
         private const val STRUCTURED_ANALYSIS_TEMPERATURE = 0.2
         private const val CHAT_TEMPERATURE = 0.5
         private const val SUMMARY_TEMPERATURE = 0.4

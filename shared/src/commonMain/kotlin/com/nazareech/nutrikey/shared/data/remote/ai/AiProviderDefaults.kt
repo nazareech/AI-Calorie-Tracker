@@ -23,6 +23,7 @@ object AiProviderDefaults {
             )
 
             AiProviderType.GEMINI -> listOf(
+                AiModelSpec("gemini-flash-latest", "Gemini Flash (Latest)", supportsVision = true),
                 AiModelSpec("gemini-2.5-flash", "Gemini 2.5 Flash", supportsVision = true),
                 AiModelSpec("gemini-2.5-pro", "Gemini 2.5 Pro", supportsVision = true),
             )
@@ -57,11 +58,56 @@ object AiProviderDefaults {
         recommendedModels(providerType).first()
 
     fun supportsVision(providerType: AiProviderType, modelId: String): Boolean {
+        val normalized = normalizeModelId(providerType, modelId)
         val known = recommendedModels(providerType).firstOrNull {
-            it.id.equals(modelId, ignoreCase = true)
+            it.id.equals(normalized, ignoreCase = true)
         }
         if (known != null) return known.supportsVision
         return providerType != AiProviderType.DEEPSEEK
+    }
+
+    /**
+     * Strips surrounding whitespace, CR/LF line breaks, and invisible clipboard characters so
+     * pasted API keys never trigger OkHttp header validation errors on Android.
+     */
+    fun sanitizeApiKey(rawApiKey: String): String =
+        rawApiKey
+            .replace("\r", "")
+            .replace("\n", "")
+            .replace("\u200B", "")
+            .replace("\uFEFF", "")
+            .trim()
+
+    fun sanitizeBaseUrl(rawBaseUrl: String): String =
+        rawBaseUrl
+            .replace("\r", "")
+            .replace("\n", "")
+            .replace("\u200B", "")
+            .replace("\uFEFF", "")
+            .trim()
+            .trimEnd('/')
+
+    fun normalizeModelId(
+        providerType: AiProviderType,
+        rawModelId: String,
+    ): String {
+        val cleaned = rawModelId
+            .replace("\r", "")
+            .replace("\n", "")
+            .replace("\u200B", "")
+            .replace("\uFEFF", "")
+            .trim()
+        if (providerType == AiProviderType.GEMINI && cleaned.startsWith(GEMINI_MODELS_PREFIX, ignoreCase = true)) {
+            return cleaned.substring(GEMINI_MODELS_PREFIX.length).trim()
+        }
+        return cleaned
+    }
+
+    fun isValidHttpBaseUrl(baseUrl: String): Boolean {
+        if (baseUrl.isBlank()) return false
+        if (baseUrl.any { it.isWhitespace() }) return false
+        return baseUrl.startsWith("https://", ignoreCase = true) ||
+            baseUrl.startsWith("http://", ignoreCase = true)
     }
 
     val openAiCompatibleProviders: Set<AiProviderType> = setOf(
@@ -70,4 +116,6 @@ object AiProviderDefaults {
         AiProviderType.DEEPSEEK,
         AiProviderType.QWEN,
     )
+
+    private const val GEMINI_MODELS_PREFIX = "models/"
 }

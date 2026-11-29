@@ -41,7 +41,7 @@ internal fun Throwable.toPresentationAiError(): PresentationAiError =
         )
 
         is AiError.InvalidAiResponse -> PresentationAiError.InvalidAiResponse(reason)
-        is AiError.RequestRejected -> PresentationAiError.InvalidAiResponse(reason)
+        is AiError.RequestRejected -> PresentationAiError.ValidationError(reason)
         is BarcodeLookupError.ProductNotFound -> PresentationAiError.BarcodeNotFound(barcode)
         is BarcodeLookupError.InvalidBarcode -> PresentationAiError.InvalidBarcode(rawBarcode)
         is BarcodeLookupError.NetworkUnavailable -> PresentationAiError.NetworkUnavailable
