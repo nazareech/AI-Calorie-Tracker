@@ -14,6 +14,7 @@ import com.nazareech.nutrikey.shared.core.notifications.NotificationSchedulingPo
 import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.backup.JsonBackupManager
+import com.nazareech.nutrikey.shared.data.local.entity.DailyTargetSnapshotEntity
 import com.nazareech.nutrikey.shared.data.local.room.DatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.local.room.DirectDatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.remote.ai.AiError
@@ -66,6 +67,7 @@ import com.nazareech.nutrikey.shared.presentation.launch.AppLaunchViewModel
 import com.nazareech.nutrikey.shared.presentation.navigation.AddMealLaunchMode
 import com.nazareech.nutrikey.shared.presentation.navigation.AppDeepLink
 import com.nazareech.nutrikey.shared.presentation.onboarding.OnboardingViewModel
+import com.nazareech.nutrikey.shared.presentation.profile.EditProfileViewModel
 import com.nazareech.nutrikey.shared.presentation.progress.ProgressViewModel
 import com.nazareech.nutrikey.shared.presentation.settings.BackupActionState
 import com.nazareech.nutrikey.shared.presentation.settings.ConnectionTestState
@@ -668,6 +670,91 @@ class SharedViewModelsTest {
         } finally {
             settingsVm.clear()
             progressVm.clear()
+        }
+    }
+
+    @Test
+    fun editProfileViewModelLoadsPreviewsRecalculatedTargetsSavesAndPreservesHistoricalSnapshots() = runTest {
+        val fx = TestFixture()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+
+        // Seed existing profile (UK, burned calories ON) and a historical snapshot for yesterday.
+        fx.seedProfile(AppLanguage.UK)
+        fx.userProfileRepository.updateAddBurnedCaloriesToTarget(enabled = true, updatedAtEpochMs = fx.clock.nowEpochMs())
+        val historicalSnapshot = DailyTargetSnapshotEntity(
+            date = "2026-11-28",
+            calorieTarget = 2400,
+            proteinTargetG = 175.0,
+            fatTargetG = 66.0,
+            carbsTargetG = 270.0,
+            waterTargetMl = 2800,
+        )
+        fx.snapshotDao.upsert(historicalSnapshot)
+
+        val vm = EditProfileViewModel(
+            userProfileRepository = fx.userProfileRepository,
+            saveUserProfileUseCase = fx.saveUserProfile,
+            nutritionCalculator = fx.calculator,
+            dateTimeProvider = fx.clock,
+            coroutineDispatcher = dispatcher,
+        )
+        try {
+            val loaded = vm.uiState.value
+            assertFalse(loaded.isLoading)
+            assertTrue(loaded.hasLoadedProfile)
+            assertEquals("Oleh", loaded.nickname)
+            assertEquals(180, loaded.heightCm)
+            assertEquals(80.0, loaded.weightKg)
+            assertEquals(GoalType.LOSE, loaded.goalType)
+            val initialPreviewCalories = assertNotNull(loaded.livePreviewTargets).dailyCalorieTarget
+
+            // Live preview updates immediately before saving
+            vm.updateNickname("Nazar Updated")
+            vm.updateWeightKg(84.0)
+            vm.updateTargetWeightKg(88.0)
+            vm.updateActivityLevel(ActivityLevel.ACTIVE)
+            vm.updateGoalType(GoalType.GAIN)
+
+            val updatedPreview = assertNotNull(vm.uiState.value.livePreviewTargets)
+            assertTrue(updatedPreview.dailyCalorieTarget > initialPreviewCalories)
+            assertTrue(vm.uiState.value.canSubmit)
+
+            // Invalid blank nickname blocks submission
+            vm.updateNickname("   ")
+            assertFalse(vm.uiState.value.canSubmit)
+            vm.updateNickname("Nazar Updated")
+
+            val widgetReloadsBefore = fx.widgetBridge.reloadCount
+            vm.saveProfile().join()
+
+            assertTrue(vm.uiState.value.isSaved)
+            assertFalse(vm.uiState.value.isSaving)
+
+            val persisted = assertNotNull(fx.userProfileRepository.getProfile())
+            assertEquals("Nazar Updated", persisted.nickname)
+            assertEquals(84.0, persisted.currentWeightKg)
+            assertEquals(88.0, persisted.targetWeightKg)
+            assertEquals(ActivityLevel.ACTIVE, persisted.activityLevel)
+            assertEquals(GoalType.GAIN, persisted.goalType)
+            assertEquals(updatedPreview.dailyCalorieTarget, persisted.dailyCalorieTarget)
+            // Existing preferences must remain preserved
+            assertEquals(AppLanguage.UK, persisted.appLanguage)
+            assertTrue(persisted.addBurnedCaloriesToTarget)
+
+            // Today's snapshot updated, yesterday's historical snapshot untouched
+            val todaySnapshot = assertNotNull(fx.userProfileRepository.getTargetSnapshotByDate("2026-11-29"))
+            assertEquals(updatedPreview.dailyCalorieTarget, todaySnapshot.calorieTarget)
+            val yesterdaySnapshot = assertNotNull(fx.userProfileRepository.getTargetSnapshotByDate("2026-11-28"))
+            assertEquals(2400, yesterdaySnapshot.calorieTarget)
+
+            // Widget snapshot refreshed after save
+            assertTrue(fx.widgetBridge.reloadCount > widgetReloadsBefore)
+            assertEquals(updatedPreview.dailyCalorieTarget, fx.widgetBridge.latestSnapshot?.caloriesTarget)
+
+            vm.consumeSavedFlag()
+            assertFalse(vm.uiState.value.isSaved)
+        } finally {
+            vm.clear()
         }
     }
 }

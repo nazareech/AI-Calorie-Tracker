@@ -9,6 +9,7 @@ import com.nazareech.nutrikey.shared.presentation.dashboard.DashboardViewModel
 import com.nazareech.nutrikey.shared.presentation.friends.FriendsViewModel
 import com.nazareech.nutrikey.shared.presentation.launch.AppLaunchViewModel
 import com.nazareech.nutrikey.shared.presentation.onboarding.OnboardingViewModel
+import com.nazareech.nutrikey.shared.presentation.profile.EditProfileViewModel
 import com.nazareech.nutrikey.shared.presentation.progress.ProgressViewModel
 import com.nazareech.nutrikey.shared.presentation.settings.SettingsViewModel
 import com.nazareech.nutrikey.shared.presentation.weekly.WeeklyReportViewModel
@@ -54,6 +55,8 @@ object KoinHelper {
     fun createFriendsViewModel(): FriendsViewModel = requireKoin().get()
 
     fun createSettingsViewModel(): SettingsViewModel = requireKoin().get()
+
+    fun createEditProfileViewModel(): EditProfileViewModel = requireKoin().get()
 
     // --- App Lifecycle Helpers ---
 

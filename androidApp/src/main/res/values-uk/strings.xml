@@ -259,6 +259,12 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">Налаштування</string>
+    <string name="settings_edit_profile_title">Редагувати профіль і цілі</string>
+    <string name="settings_edit_profile_subtitle">Оновіть параметри тіла, рівень активності та денні норми харчування</string>
+    <string name="settings_edit_profile_summary">%1$s · %2$d ккал · %3$s</string>
+    <string name="edit_profile_title">Редагувати профіль і цілі</string>
+    <string name="edit_profile_save_button">Зберегти профіль і цілі</string>
+    <string name="edit_profile_history_note">Оновлює норми на сьогодні та майбутні дні. Історичні норми за минулі дні залишаються незмінними.</string>
     <string name="settings_section_ai">AI-провайдер (BYOK)</string>
     <string name="provider_openai">OpenAI</string>
     <string name="provider_gemini">Gemini</string>
