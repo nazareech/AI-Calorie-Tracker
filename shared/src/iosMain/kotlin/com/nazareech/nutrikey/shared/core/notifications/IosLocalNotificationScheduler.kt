@@ -124,7 +124,7 @@ class IosLocalNotificationScheduler(
         }
 
         val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
-            dateMatchingComponents = components,
+            dateComponents = components,
             repeats = repeats,
         )
         val request = UNNotificationRequest.requestWithIdentifier(
