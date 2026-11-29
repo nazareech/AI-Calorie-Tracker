@@ -22,12 +22,12 @@
     <string name="action_undo">Cofnij</string>
     <string name="action_delete">Usuń</string>
     <string name="action_back">Wstecz</string>
-    <string name="action_continue">Kontynuuj</string>
     <string name="action_open_settings">Ustawienia</string>
+    <string name="action_copy">Kopiuj</string>
+    <string name="action_share">Udostępnij</string>
     <string name="unit_kcal">kcal</string>
     <string name="unit_g">g</string>
     <string name="unit_ml">ml</string>
-    <string name="unit_cm">cm</string>
     <string name="unit_kg">kg</string>
 
     <!-- Home Screen Widget -->
@@ -158,6 +158,153 @@
     <string name="add_meal_switch_to_text">Użyj Tekst (AI)</string>
     <string name="add_meal_save_button">Zapisz posiłek</string>
 
+    <!-- AI Chat Screen -->
+    <string name="chat_title">Dietetyk AI</string>
+    <string name="chat_clear_history_cd">Wyczyść historię czatu</string>
+    <string name="chat_clear_dialog_title">Wyczyścić historię czatu?</string>
+    <string name="chat_clear_dialog_body">Usuwa wyłącznie lokalne wiadomości czatu. Zapisane posiłki, woda i pomiary wagi pozostają bez zmian.</string>
+    <string name="chat_no_api_key_banner">Dodaj klucz API dostawcy AI w Ustawieniach, aby rozpocząć rozmowę z asystentem.</string>
+    <string name="chat_empty_title">Zapytaj o swoje żywienie</string>
+    <string name="chat_empty_subtitle">Spróbuj: „Co zjeść na kolację, żeby domknąć białko?” lub „Zapisz 300 ml wody i jabłko”.</string>
+    <string name="chat_thinking">Asystent pisze…</string>
+    <string name="chat_input_placeholder">Napisz do dietetyka AI…</string>
+    <string name="chat_send_cd">Wyślij wiadomość</string>
+    <string name="chat_action_log_meal">Zapisano posiłek</string>
+    <string name="chat_action_log_water">Zapisano wodę</string>
+    <string name="chat_action_log_weight">Zapisano wagę</string>
+    <string name="chat_action_undone">Cofnięto</string>
+
+    <!-- Progress Screen -->
+    <string name="progress_title">Postępy</string>
+    <string name="progress_disabled_title">Śledzenie postępów jest wyłączone</string>
+    <string name="progress_disabled_body">Wykres wagi, cotygodniowe przypomnienia i raporty są obecnie wstrzymane. Wszystkie zapisane pomiary wagi i raporty pozostają bezpiecznie na urządzeniu.</string>
+    <string name="progress_disabled_enable_action">Włącz śledzenie postępów</string>
+    <string name="progress_period_7d">7d</string>
+    <string name="progress_period_30d">30d</string>
+    <string name="progress_period_90d">90d</string>
+    <string name="progress_period_all">Cały czas</string>
+    <string name="progress_current_weight">Aktualna waga</string>
+    <string name="progress_target_weight">Cel</string>
+    <string name="progress_period_delta">Zmiana</string>
+    <string name="progress_log_weight_action">Zapisz wagę</string>
+    <string name="progress_weight_chart_title">Trend wagi</string>
+    <string name="progress_weight_chart_empty">Dodaj co najmniej dwa pomiary wagi, aby zobaczyć wykres.</string>
+    <string name="progress_weight_history_title">Pomiary</string>
+    <string name="progress_weight_history_empty">Brak wpisów wagi w tym okresie.</string>
+    <string name="progress_log_dialog_title">Dodaj pomiar wagi</string>
+    <string name="progress_log_weight_input">Waga (kg)</string>
+    <string name="progress_log_note_input">Notatka (opcjonalnie)</string>
+    <string name="progress_delete_weight_title">Usunąć pomiar wagi?</string>
+    <string name="progress_delete_weight_body">Usunąć wpis %1$s kg z dnia %2$s?</string>
+    <string name="progress_weekly_reports_title">Raporty tygodniowe</string>
+    <string name="progress_open_latest_weekly">Ostatni tydzień</string>
+    <string name="progress_weekly_reports_empty">Brak zapisanych raportów tygodniowych AI. Otwórz ostatni tydzień, aby zobaczyć lokalne statystyki lub wygenerować raport.</string>
+
+    <!-- Weekly Report Screen -->
+    <string name="weekly_report_title">Raport tygodniowy</string>
+    <string name="weekly_offline_badge" formatted="false">100% statystyki offline</string>
+    <string name="weekly_calories_chart_title">Kalorie dziennie vs cel</string>
+    <string name="weekly_target_line_legend">Linia przerywana: dzienny cel (%1$d kcal)</string>
+    <string name="weekly_stat_avg_calories">Śr. kalorie</string>
+    <string name="weekly_stat_days_on_target">W celu</string>
+    <string name="weekly_stat_days_ratio">%1$d / %2$d dni</string>
+    <string name="weekly_stat_avg_water">Śr. woda</string>
+    <string name="weekly_stat_steps">Kroki</string>
+    <string name="weekly_stat_avg_steps">%1$d / dzień</string>
+    <string name="weekly_stat_weight_delta">Zmiana wagi</string>
+    <string name="weekly_stat_avg_macros">Średnie makro</string>
+    <string name="weekly_quick_weight_title">Zaktualizuj wagę z tego tygodnia</string>
+    <string name="weekly_quick_weight_body">Dodanie pomiaru wagi poprawia trend tygodniowy i trafność podsumowania AI.</string>
+    <string name="weekly_ai_section_title">Podsumowanie AI tygodnia</string>
+    <string name="weekly_ai_generate_button">Wygeneruj raport AI</string>
+    <string name="weekly_ai_regenerate_button">Wygeneruj ponownie</string>
+    <string name="weekly_ai_generating">Generowanie raportu AI na pierwszym planie…</string>
+    <string name="weekly_ai_empty_hint">Lokalne statystyki powyżej działają zawsze offline. Dotknij poniżej, aby uruchomić analizę AI.</string>
+    <string name="weekly_ai_provider_badge">Wygenerowano przez %1$s</string>
+    <string name="weekday_mon_short">Pn</string>
+    <string name="weekday_tue_short">Wt</string>
+    <string name="weekday_wed_short">Śr</string>
+    <string name="weekday_thu_short">Cz</string>
+    <string name="weekday_fri_short">Pt</string>
+    <string name="weekday_sat_short">Sb</string>
+    <string name="weekday_sun_short">Nd</string>
+
+    <!-- Friends Screen (E2EE Nostr) -->
+    <string name="friends_title">Znajomi</string>
+    <string name="friends_subtitle">Bezserwerowe udostępnianie postępów E2EE przez przekaźniki Nostr. Zdjęcia, czat i dokładna waga nie są udostępniane.</string>
+    <string name="friends_my_qr_title">Mój kod QR zaproszenia</string>
+    <string name="friends_npub_copied">Skopiowano npub do schowka</string>
+    <string name="friends_share_invite_subject">Dołącz do mnie w NutriKey</string>
+    <string name="friends_add_section_title">Dodaj znajomego</string>
+    <string name="friends_scan_qr_start">Skanuj QR znajomego</string>
+    <string name="friends_scan_qr_stop">Zamknij skaner</string>
+    <string name="friends_scan_qr_caption">Skieruj aparat na kod QR NutriKey znajomego</string>
+    <string name="friends_qr_camera_permission">Dostęp do aparatu jest potrzebny do skanowania QR. Możesz też wkleić link poniżej.</string>
+    <string name="friends_invite_input_label">Link zaproszenia (nutrikey://friend?…) lub npub</string>
+    <string name="friends_name_input_label">Imię znajomego (dla samego npub / pubkey)</string>
+    <string name="friends_add_button">Dodaj znajomego</string>
+    <string name="friends_sync_now">Synchronizuj</string>
+    <string name="friends_sync_summary">Zsynchronizowano · Wysłano: %1$d, odebrano aktualizacji: %2$d</string>
+    <string name="friends_list_title">Połączeni znajomi</string>
+    <string name="friends_list_empty">Brak znajomych. Zeskanuj kod QR lub udostępnij swoje zaproszenie powyżej.</string>
+    <string name="friends_no_progress_yet">Brak zsynchronizowanych postępów na dziś. Dotknij Synchronizuj.</string>
+    <string name="friends_calories_pct">Kalorie %1$d%%</string>
+    <string name="friends_protein_pct">Białko %1$d%%</string>
+    <string name="friends_water_pct">Woda %1$d%%</string>
+    <string name="friends_streak_badge">Seria: %1$dd</string>
+    <string name="friends_share_exact_toggle">Udostępniaj dokładne kcal</string>
+    <string name="friends_remove_title">Usunąć znajomego?</string>
+    <string name="friends_remove_body">Zakończyć udostępnianie z %1$s i usunąć zapisane statystyki?</string>
+    <string name="friends_invite_added_banner">Odebrano zaproszenie od %1$s</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Ustawienia</string>
+    <string name="settings_section_ai">Dostawca AI (BYOK)</string>
+    <string name="settings_ai_active_badge">Aktywny</string>
+    <string name="settings_ai_key_saved_badge">Klucz zapisany w Keystore</string>
+    <string name="settings_ai_key_missing_badge">Brak klucza</string>
+    <string name="settings_ai_recommended_models">Polecane modele</string>
+    <string name="settings_ai_model_label">ID modelu</string>
+    <string name="settings_ai_base_url_label">Własny Base URL (opcjonalnie)</string>
+    <string name="settings_ai_supports_vision">Model obsługuje analizę zdjęć (Vision)</string>
+    <string name="settings_ai_api_key_label">Klucz API (wpisz nowy, aby zapisać lub przetestować)</string>
+    <string name="settings_ai_api_key_placeholder">Pozostaw puste, aby zachować zapisany klucz</string>
+    <string name="settings_ai_test_connection">Testuj połączenie</string>
+    <string name="settings_ai_testing">Testowanie połączenia…</string>
+    <string name="settings_ai_test_success">Połączenie zweryfikowane pomyślnie</string>
+    <string name="settings_ai_save_activate">Zapisz i aktywuj</string>
+    <string name="settings_ai_delete_key">Usuń zapisany klucz</string>
+    <string name="settings_ai_delete_key_title">Usunąć klucz API?</string>
+    <string name="settings_ai_delete_key_body">Usunąć zapisany klucz API %1$s z Android Keystore?</string>
+    <string name="settings_section_fitness">Żywienie i aktywność</string>
+    <string name="settings_burned_calories_title">Dodawaj spalone kalorie do celu</string>
+    <string name="settings_burned_calories_subtitle">Zwiększa dzienny limit kalorii o aktywne kalorie z Health Connect.</string>
+    <string name="settings_health_connect_action">Zarządzaj uprawnieniami Health Connect</string>
+    <string name="settings_section_progress_notifications">Postępy i lokalne powiadomienia</string>
+    <string name="settings_progress_tracking_title">Śledzenie postępów i wagi</string>
+    <string name="settings_progress_tracking_subtitle">Wyłączenie wstrzymuje przypomnienia i ukrywa zakładkę Postępy bez usuwania historii.</string>
+    <string name="settings_weekly_reminder_title">Cotygodniowe przypomnienie o ważeniu</string>
+    <string name="settings_weekly_reminder_subtitle">Lokalne przypomnienie offline, jeśli waga nie została wpisana w tym tygodniu.</string>
+    <string name="settings_weekly_report_prompt_title">Poniedziałkowe powiadomienie o raporcie</string>
+    <string name="settings_weekly_report_prompt_subtitle">Lokalne powiadomienie otwierające statystyki tygodnia (zero zapytań AI w tle).</string>
+    <string name="settings_day_of_week_label">Dzień tygodnia</string>
+    <string name="settings_time_label">Godzina przypomnienia (%1$s)</string>
+    <string name="settings_notifications_permission_denied">Uprawnienie do powiadomień jest wyłączone w ustawieniach Androida.</string>
+    <string name="settings_section_backup">Lokalna kopia JSON</string>
+    <string name="settings_backup_security_note">Dla bezpieczeństwa klucze API AI i klucz prywatny Nostr nigdy nie są eksportowane do kopii JSON.</string>
+    <string name="settings_backup_export">Eksportuj kopię JSON</string>
+    <string name="settings_backup_import">Importuj kopię JSON</string>
+    <string name="settings_backup_export_success">Kopia zapasowa zapisana pomyślnie</string>
+    <string name="settings_backup_import_success">Zaimportowano: %1$d posiłków, %2$d wagi, %3$d wody, %4$d raportów</string>
+    <string name="settings_backup_import_dialog_title">Potwierdź import kopii</string>
+    <string name="settings_backup_preview_summary">Schemat v%1$d · %2$d posiłków · %3$d wagi · %4$d wody · %5$d raportów · %6$d znajomych</string>
+    <string name="settings_backup_mode_replace">Zastąp wszystkie dane lokalne</string>
+    <string name="settings_backup_mode_merge">Połącz tylko brakujące rekordy</string>
+    <string name="settings_backup_confirm_import">Importuj kopię</string>
+    <string name="settings_section_about">O NutriKey</string>
+    <string name="settings_about_version">Wersja %1$s · 100%% Local-First i BYOK</string>
+    <string name="settings_about_privacy">Zero własnych serwerów. Wszystkie dane żywieniowe są w lokalnej bazie Room SQLite, a zapytania AI trafiają bezpośrednio do wybranego dostawcy.</string>
+
     <!-- AI / Network Errors -->
     <string name="error_missing_api_key">Brak skonfigurowanego klucza API AI. Dodaj klucz w Ustawieniach lub użyj kodu kreskowego / wpisu ręcznego.</string>
     <string name="error_invalid_api_key">Nieprawidłowy klucz API dla %1$s. Sprawdź go w Ustawieniach.</string>
@@ -168,8 +315,4 @@
     <string name="error_invalid_response">Nie udało się odczytać odpowiedzi AI: %1$s</string>
     <string name="error_barcode_not_found">Nie znaleziono kodu %1$s w Open Food Facts. Możesz dodać produkt ręcznie poniżej.</string>
     <string name="error_invalid_barcode">Nieprawidłowy format kodu kreskowego: %1$s</string>
-
-    <!-- Phase 6.2b Placeholders -->
-    <string name="placeholder_phase62b_subtitle">Ten ekran jest podłączony do nawigacji i wspólnego ViewModelu; pełny interfejs Compose pojawi się w Phase 6.2b.</string>
-    <string name="weekly_report_title">Raport tygodniowy</string>
 </resources>
