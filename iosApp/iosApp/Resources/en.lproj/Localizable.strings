@@ -356,3 +356,12 @@
 "settings_about_section" = "About & Medical Disclaimer";
 "settings_app_version_label" = "Version";
 "settings_local_first_note" = "100% Local-First & BYOK: NutriKey has no backend servers. Your nutrition diary stays on your device.";
+
+/* Edit Profile & AI Model Badges */
+"settings_edit_profile_button" = "Edit Profile & Goals";
+"edit_profile_title" = "Edit Profile & Goals";
+"edit_profile_preview_title" = "Recalculated Daily Targets";
+"edit_profile_recalc_footer" = "Saving updates your daily targets starting today while keeping past daily history untouched.";
+"edit_profile_save_button" = "Save Changes";
+"settings_ai_badge_vision" = "Vision";
+"settings_ai_badge_text_only" = "Text";

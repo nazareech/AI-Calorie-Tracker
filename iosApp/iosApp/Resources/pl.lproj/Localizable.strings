@@ -356,3 +356,12 @@
 "settings_about_section" = "O aplikacji i zastrzeżenie medyczne";
 "settings_app_version_label" = "Wersja";
 "settings_local_first_note" = "100% Local-First i BYOK: NutriKey nie korzysta z własnych serwerów. Twój dziennik żywieniowy pozostaje na Twoim urządzeniu.";
+
+/* Edit Profile & AI Model Badges */
+"settings_edit_profile_button" = "Edytuj profil i cele";
+"edit_profile_title" = "Profil i cele";
+"edit_profile_preview_title" = "Przeliczone cele dzienne";
+"edit_profile_recalc_footer" = "Zapisanie zaktualizuje dzienne cele od dzisiaj, zachowując dotychczasową historię bez zmian.";
+"edit_profile_save_button" = "Zapisz zmiany";
+"settings_ai_badge_vision" = "Vision";
+"settings_ai_badge_text_only" = "Tekst";
