@@ -27,7 +27,7 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 @OptIn(ExperimentalEncodingApi::class)
-class OpenAiCompatibleAdapter(
+internal class OpenAiCompatibleAdapter(
     override val providerType: AiProviderType,
     private val httpClient: HttpClient,
     private val promptBuilder: PromptBuilder,
@@ -393,7 +393,7 @@ class OpenAiCompatibleAdapter(
                 "function",
                 buildJsonObject {
                     put("name", tool.name)
-                    put("description", tool.description)
+                    put("description", tool.schemaDescription)
                     put("parameters", tool.toParametersJsonSchema())
                 },
             )

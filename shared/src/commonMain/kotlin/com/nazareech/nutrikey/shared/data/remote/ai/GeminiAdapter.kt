@@ -25,7 +25,7 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 @OptIn(ExperimentalEncodingApi::class)
-class GeminiAdapter(
+internal class GeminiAdapter(
     private val httpClient: HttpClient,
     private val promptBuilder: PromptBuilder,
     private val sanitizer: JsonResponseSanitizer = JsonResponseSanitizer(),
@@ -396,7 +396,7 @@ class GeminiAdapter(
     private fun encodeToolDeclaration(tool: AiToolDefinition): JsonObject =
         buildJsonObject {
             put("name", tool.name)
-            put("description", tool.description)
+            put("description", tool.schemaDescription)
             put("parameters", tool.toParametersJsonSchema())
         }
 
