@@ -1,19 +1,20 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
-import androidx.room.Upsert
 import com.nazareech.nutrikey.shared.data.local.entity.AiProviderConfigEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AiProviderConfigDao {
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(config: AiProviderConfigEntity)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(configs: List<AiProviderConfigEntity>)
 
     @Query("SELECT * FROM ai_provider_configs ORDER BY provider_type ASC")

@@ -1,17 +1,18 @@
 package com.nazareech.nutrikey.shared.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Upsert
 import com.nazareech.nutrikey.shared.data.local.entity.BarcodeProductCacheEntity
 
 @Dao
 interface BarcodeProductCacheDao {
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(product: BarcodeProductCacheEntity)
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertAll(products: List<BarcodeProductCacheEntity>)
 
     @Query("SELECT * FROM barcode_products_cache WHERE barcode = :barcode LIMIT 1")
