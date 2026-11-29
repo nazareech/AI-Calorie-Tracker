@@ -1,6 +1,7 @@
 package com.nazareech.nutrikey.android.ui.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -200,7 +201,8 @@ private fun MainAppShell(
             startDestination = NutriKeyRoutes.DASHBOARD,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         ) {
             composable(NutriKeyRoutes.DASHBOARD) {
                 DashboardScreen(
