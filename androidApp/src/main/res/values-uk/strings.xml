@@ -22,12 +22,12 @@
     <string name="action_undo">Скасувати дію</string>
     <string name="action_delete">Видалити</string>
     <string name="action_back">Назад</string>
-    <string name="action_continue">Продовжити</string>
     <string name="action_open_settings">Налаштування</string>
+    <string name="action_copy">Копіювати</string>
+    <string name="action_share">Поділитися</string>
     <string name="unit_kcal">ккал</string>
     <string name="unit_g">г</string>
     <string name="unit_ml">мл</string>
-    <string name="unit_cm">см</string>
     <string name="unit_kg">кг</string>
 
     <!-- Home Screen Widget -->
@@ -158,6 +158,153 @@
     <string name="add_meal_switch_to_text">Перейти на Текст (AI)</string>
     <string name="add_meal_save_button">Зберегти страву</string>
 
+    <!-- AI Chat Screen -->
+    <string name="chat_title">AI-нутріціолог</string>
+    <string name="chat_clear_history_cd">Очистити історію чату</string>
+    <string name="chat_clear_dialog_title">Очистити історію чату?</string>
+    <string name="chat_clear_dialog_body">Видаляються лише локальні повідомлення чату. Записи їжі, води та ваги залишаться недоторканими.</string>
+    <string name="chat_no_api_key_banner">Додайте API-ключ AI-провайдера в Налаштуваннях, щоб спілкуватися з асистентом.</string>
+    <string name="chat_empty_title">Запитайте про свій раціон</string>
+    <string name="chat_empty_subtitle">Спробуйте: «Що з\'їсти на вечерю, щоб дібрати білок?» або «Запиши 300 мл води та яблуко».</string>
+    <string name="chat_thinking">Асистент відповідає…</string>
+    <string name="chat_input_placeholder">Повідомлення AI-нутріціологу…</string>
+    <string name="chat_send_cd">Надіслати повідомлення</string>
+    <string name="chat_action_log_meal">Записано прийом їжі</string>
+    <string name="chat_action_log_water">Записано воду</string>
+    <string name="chat_action_log_weight">Записано вагу</string>
+    <string name="chat_action_undone">Скасовано</string>
+
+    <!-- Progress Screen -->
+    <string name="progress_title">Прогрес</string>
+    <string name="progress_disabled_title">Відстеження прогресу вимкнено</string>
+    <string name="progress_disabled_body">Графік ваги, щотижневі нагадування та звіти зараз на паузі. Усі збережені раніше вимірювання ваги та звіти безпечно зберігаються на пристрої.</string>
+    <string name="progress_disabled_enable_action">Увімкнути відстеження прогресу</string>
+    <string name="progress_period_7d">7д</string>
+    <string name="progress_period_30d">30д</string>
+    <string name="progress_period_90d">90д</string>
+    <string name="progress_period_all">Весь час</string>
+    <string name="progress_current_weight">Поточна вага</string>
+    <string name="progress_target_weight">Ціль</string>
+    <string name="progress_period_delta">Динаміка</string>
+    <string name="progress_log_weight_action">Записати вагу</string>
+    <string name="progress_weight_chart_title">Динаміка ваги</string>
+    <string name="progress_weight_chart_empty">Додайте щонайменше два вимірювання ваги, щоб побачити графік.</string>
+    <string name="progress_weight_history_title">Журнал вимірювань</string>
+    <string name="progress_weight_history_empty">За обраний період ще немає записів ваги.</string>
+    <string name="progress_log_dialog_title">Додати вимірювання ваги</string>
+    <string name="progress_log_weight_input">Вага (кг)</string>
+    <string name="progress_log_note_input">Нотатка (опціонально)</string>
+    <string name="progress_delete_weight_title">Видалити запис ваги?</string>
+    <string name="progress_delete_weight_body">Видалити запис %1$s кг від %2$s?</string>
+    <string name="progress_weekly_reports_title">Тижневі звіти</string>
+    <string name="progress_open_latest_weekly">Останній тиждень</string>
+    <string name="progress_weekly_reports_empty">Збережених тижневих AI-звітів ще немає. Відкрийте останній тиждень, щоб переглянути локальну статистику або згенерувати звіт.</string>
+
+    <!-- Weekly Report Screen -->
+    <string name="weekly_report_title">Тижневий звіт</string>
+    <string name="weekly_offline_badge" formatted="false">100% офлайн-статистика</string>
+    <string name="weekly_calories_chart_title">Калорії по днях vs ціль</string>
+    <string name="weekly_target_line_legend">Пунктир: денна ціль (%1$d ккал)</string>
+    <string name="weekly_stat_avg_calories">Середні калорії</string>
+    <string name="weekly_stat_days_on_target">Влучання в ціль</string>
+    <string name="weekly_stat_days_ratio">%1$d / %2$d дн.</string>
+    <string name="weekly_stat_avg_water">Середня вода</string>
+    <string name="weekly_stat_steps">Кроки</string>
+    <string name="weekly_stat_avg_steps">%1$d / день</string>
+    <string name="weekly_stat_weight_delta">Зміна ваги</string>
+    <string name="weekly_stat_avg_macros">Середні БЖВ</string>
+    <string name="weekly_quick_weight_title">Оновіть вагу за цей тиждень</string>
+    <string name="weekly_quick_weight_body">Свіжий запис ваги зробить тижневий тренд і рекомендації AI точнішими.</string>
+    <string name="weekly_ai_section_title">AI-дайджест тижня</string>
+    <string name="weekly_ai_generate_button">Згенерувати AI-звіт</string>
+    <string name="weekly_ai_regenerate_button">Перегенерувати AI-звіт</string>
+    <string name="weekly_ai_generating">Генеруємо AI-звіт у foreground…</string>
+    <string name="weekly_ai_empty_hint">Локальна статистика вище завжди доступна офлайн. Натисніть кнопку нижче для аналізу через AI.</string>
+    <string name="weekly_ai_provider_badge">Згенеровано через %1$s</string>
+    <string name="weekday_mon_short">Пн</string>
+    <string name="weekday_tue_short">Вт</string>
+    <string name="weekday_wed_short">Ср</string>
+    <string name="weekday_thu_short">Чт</string>
+    <string name="weekday_fri_short">Пт</string>
+    <string name="weekday_sat_short">Сб</string>
+    <string name="weekday_sun_short">Нд</string>
+
+    <!-- Friends Screen (E2EE Nostr) -->
+    <string name="friends_title">Друзі</string>
+    <string name="friends_subtitle">Безсерверний E2EE-обмін денним прогресом через Nostr-релеї. Фото, чат і точна вага ніколи не передаються.</string>
+    <string name="friends_my_qr_title">Мій QR-код запрошення</string>
+    <string name="friends_npub_copied">npub скопійовано в буфер обміну</string>
+    <string name="friends_share_invite_subject">Додай мене у NutriKey</string>
+    <string name="friends_add_section_title">Додати друга</string>
+    <string name="friends_scan_qr_start">Сканувати QR друга</string>
+    <string name="friends_scan_qr_stop">Закрити сканер</string>
+    <string name="friends_scan_qr_caption">Наведіть камеру на QR-код NutriKey вашого друга</string>
+    <string name="friends_qr_camera_permission">Для сканування QR-коду потрібен доступ до камери. Ви також можете вставити посилання вручну нижче.</string>
+    <string name="friends_invite_input_label">Посилання запрошення (nutrikey://friend?…) або npub</string>
+    <string name="friends_name_input_label">Ім\'я друга (для npub / pubkey)</string>
+    <string name="friends_add_button">Додати друга</string>
+    <string name="friends_sync_now">Синхронізувати</string>
+    <string name="friends_sync_summary">Синхронізовано · Надіслано: %1$d, отримано оновлень: %2$d</string>
+    <string name="friends_list_title">Мої друзі</string>
+    <string name="friends_list_empty">Друзів ще не додано. Відскануйте QR-код або поділіться своїм посиланням вище.</string>
+    <string name="friends_no_progress_yet">Оновлень прогресу за сьогодні ще немає. Натисніть «Синхронізувати».</string>
+    <string name="friends_calories_pct">Калорії %1$d%%</string>
+    <string name="friends_protein_pct">Білки %1$d%%</string>
+    <string name="friends_water_pct">Вода %1$d%%</string>
+    <string name="friends_streak_badge">Серія: %1$d дн.</string>
+    <string name="friends_share_exact_toggle">Ділитися точними ккал</string>
+    <string name="friends_remove_title">Видалити друга?</string>
+    <string name="friends_remove_body">Припинити обмін прогресом із %1$s та видалити кешовану статистику?</string>
+    <string name="friends_invite_added_banner">Отримано запрошення від %1$s</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Налаштування</string>
+    <string name="settings_section_ai">AI-провайдер (BYOK)</string>
+    <string name="settings_ai_active_badge">Активний</string>
+    <string name="settings_ai_key_saved_badge">Ключ збережено в Keystore</string>
+    <string name="settings_ai_key_missing_badge">Ключ не задано</string>
+    <string name="settings_ai_recommended_models">Рекомендовані моделі</string>
+    <string name="settings_ai_model_label">ID моделі</string>
+    <string name="settings_ai_base_url_label">Власний Base URL (опціонально)</string>
+    <string name="settings_ai_supports_vision">Модель підтримує аналіз фото (Vision)</string>
+    <string name="settings_ai_api_key_label">API-ключ (введіть новий для збереження або тесту)</string>
+    <string name="settings_ai_api_key_placeholder">Залиште порожнім, щоб зберегти поточний ключ</string>
+    <string name="settings_ai_test_connection">Перевірити підключення</string>
+    <string name="settings_ai_testing">Перевірка підключення…</string>
+    <string name="settings_ai_test_success">Підключення успішно підтверджено</string>
+    <string name="settings_ai_save_activate">Зберегти й активувати</string>
+    <string name="settings_ai_delete_key">Видалити збережений ключ</string>
+    <string name="settings_ai_delete_key_title">Видалити API-ключ?</string>
+    <string name="settings_ai_delete_key_body">Видалити збережений API-ключ %1$s з Android Keystore?</string>
+    <string name="settings_section_fitness">Харчування та фітнес</string>
+    <string name="settings_burned_calories_title">Додавати спалені калорії до норми</string>
+    <string name="settings_burned_calories_subtitle">Збільшує денну ціль калорій на величину активних калорій із Health Connect.</string>
+    <string name="settings_health_connect_action">Керувати дозволами Health Connect</string>
+    <string name="settings_section_progress_notifications">Прогрес і локальні сповіщення</string>
+    <string name="settings_progress_tracking_title">Відстеження прогресу та ваги</string>
+    <string name="settings_progress_tracking_subtitle">Вимкнення зупиняє нагадування та приховує вкладку «Прогрес» без видалення збереженої історії.</string>
+    <string name="settings_weekly_reminder_title">Щотижневе нагадування про зважування</string>
+    <string name="settings_weekly_reminder_subtitle">Офлайн-сповіщення, якщо за тиждень не було запису ваги.</string>
+    <string name="settings_weekly_report_prompt_title">Понеділкове нагадування про звіт</string>
+    <string name="settings_weekly_report_prompt_subtitle">Локальне сповіщення для перегляду тижневої статистики (без фонових AI-запитів).</string>
+    <string name="settings_day_of_week_label">День тижня</string>
+    <string name="settings_time_label">Час нагадування (%1$s)</string>
+    <string name="settings_notifications_permission_denied">Дозвіл на сповіщення вимкнено в системних налаштуваннях Android.</string>
+    <string name="settings_section_backup">Локальний JSON-бекап</string>
+    <string name="settings_backup_security_note">Заради безпеки API-ключі AI та приватний ключ Nostr ніколи не експортуються в JSON-бекап.</string>
+    <string name="settings_backup_export">Експортувати JSON-бекап</string>
+    <string name="settings_backup_import">Імпортувати JSON-бекап</string>
+    <string name="settings_backup_export_success">Бекап успішно збережено</string>
+    <string name="settings_backup_import_success">Імпортовано: %1$d страв, %2$d ваги, %3$d води, %4$d звітів</string>
+    <string name="settings_backup_import_dialog_title">Підтвердження імпорту бекапу</string>
+    <string name="settings_backup_preview_summary">Схема v%1$d · %2$d страв · %3$d ваги · %4$d води · %5$d звітів · %6$d друзів</string>
+    <string name="settings_backup_mode_replace">Замінити всі локальні дані</string>
+    <string name="settings_backup_mode_merge">Доповнити лише відсутні записи</string>
+    <string name="settings_backup_confirm_import">Імпортувати бекап</string>
+    <string name="settings_section_about">Про NutriKey</string>
+    <string name="settings_about_version">Версія %1$s · 100%% Local-First та BYOK</string>
+    <string name="settings_about_privacy">Жодних власних серверів. Усі дані зберігаються локально в Room SQLite; AI-запити надсилаються напряму до обраного провайдера.</string>
+
     <!-- AI / Network Errors -->
     <string name="error_missing_api_key">Не налаштовано активний API-ключ AI. Додайте ключ у Налаштуваннях або скористайтеся штрих-кодом чи ручним вводом.</string>
     <string name="error_invalid_api_key">Невалідний API-ключ для %1$s. Перевірте його в Налаштуваннях.</string>
@@ -168,8 +315,4 @@
     <string name="error_invalid_response">Не вдалося розпізнати відповідь AI: %1$s</string>
     <string name="error_barcode_not_found">Штрих-код %1$s не знайдено в Open Food Facts. Ви можете зберегти продукт вручну нижче.</string>
     <string name="error_invalid_barcode">Некоректний формат штрих-коду: %1$s</string>
-
-    <!-- Phase 6.2b Placeholders -->
-    <string name="placeholder_phase62b_subtitle">Екран підключено до навігації та спільного ViewModel; повний Compose UI буде додано у Phase 6.2b.</string>
-    <string name="weekly_report_title">Тижневий звіт</string>
 </resources>

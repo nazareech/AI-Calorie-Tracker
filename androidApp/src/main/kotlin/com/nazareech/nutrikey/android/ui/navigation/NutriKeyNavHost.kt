@@ -1,37 +1,32 @@
 package com.nazareech.nutrikey.android.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -43,8 +38,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.nazareech.nutrikey.android.R
 import com.nazareech.nutrikey.android.ui.addmeal.AddMealScreen
+import com.nazareech.nutrikey.android.ui.chat.ChatScreen
 import com.nazareech.nutrikey.android.ui.dashboard.DashboardScreen
+import com.nazareech.nutrikey.android.ui.friends.FriendsScreen
 import com.nazareech.nutrikey.android.ui.onboarding.OnboardingScreen
+import com.nazareech.nutrikey.android.ui.progress.ProgressScreen
+import com.nazareech.nutrikey.android.ui.settings.SettingsScreen
+import com.nazareech.nutrikey.android.ui.weekly.WeeklyReportScreen
 import com.nazareech.nutrikey.shared.domain.model.MealInputSource
 import com.nazareech.nutrikey.shared.presentation.launch.AppLaunchDestination
 import com.nazareech.nutrikey.shared.presentation.launch.AppLaunchViewModel
@@ -57,8 +57,11 @@ object NutriKeyRoutes {
     const val PROGRESS = "progress"
     const val FRIENDS = "friends"
     const val SETTINGS = "settings"
-    const val WEEKLY_REPORT = "weekly_report"
+    const val WEEKLY_REPORT_PATTERN = "weekly_report?weekStart={weekStart}"
     const val ADD_MEAL_PATTERN = "add_meal?mode={mode}&date={date}"
+
+    fun weeklyReport(weekStartDate: String? = null): String =
+        "weekly_report?weekStart=${weekStartDate.orEmpty()}"
 
     fun addMeal(mode: MealInputSource, date: String = ""): String =
         "add_meal?mode=${mode.name}&date=$date"
@@ -116,14 +119,24 @@ private fun MainAppShell(
     val mainTabRoutes = MainTab.entries.map { it.route }.toSet()
     val showBottomBar = currentDestination?.route in mainTabRoutes
 
+    var pendingOpenLogWeight by rememberSaveable { mutableStateOf(false) }
+    var pendingFriendInvite by remember { mutableStateOf<AppDeepLink.FriendInvite?>(null) }
+
+    val navigateToTopLevelTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     LaunchedEffect(pendingDeepLink) {
         val deepLink = pendingDeepLink ?: return@LaunchedEffect
         when (deepLink) {
             AppDeepLink.Dashboard -> {
-                navController.navigate(NutriKeyRoutes.DASHBOARD) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                }
+                navigateToTopLevelTab(NutriKeyRoutes.DASHBOARD)
             }
 
             is AppDeepLink.AddMeal -> {
@@ -133,23 +146,19 @@ private fun MainAppShell(
             }
 
             AppDeepLink.UpdateProgress -> {
-                navController.navigate(NutriKeyRoutes.PROGRESS) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                }
+                pendingOpenLogWeight = true
+                navigateToTopLevelTab(NutriKeyRoutes.PROGRESS)
             }
 
             AppDeepLink.WeeklyReportGenerate -> {
-                navController.navigate(NutriKeyRoutes.WEEKLY_REPORT) {
+                navController.navigate(NutriKeyRoutes.weeklyReport()) {
                     launchSingleTop = true
                 }
             }
 
             is AppDeepLink.FriendInvite -> {
-                navController.navigate(NutriKeyRoutes.FRIENDS) {
-                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                    launchSingleTop = true
-                }
+                pendingFriendInvite = deepLink
+                navigateToTopLevelTab(NutriKeyRoutes.FRIENDS)
             }
         }
         onDeepLinkConsumed()
@@ -165,15 +174,7 @@ private fun MainAppShell(
                         val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
                         NavigationBarItem(
                             selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navigateToTopLevelTab(tab.route) },
                             icon = {
                                 Icon(
                                     imageVector = tab.icon,
@@ -205,44 +206,53 @@ private fun MainAppShell(
                         navController.navigate(NutriKeyRoutes.addMeal(mode, date))
                     },
                     onOpenWeeklyReport = {
-                        navController.navigate(NutriKeyRoutes.WEEKLY_REPORT)
+                        navController.navigate(NutriKeyRoutes.weeklyReport())
                     },
                 )
             }
 
             composable(NutriKeyRoutes.CHAT) {
-                Phase62bPlaceholderScreen(
-                    title = stringResource(R.string.tab_assistant),
-                    icon = Icons.Rounded.AutoAwesome,
+                ChatScreen(
+                    onOpenSettings = { navigateToTopLevelTab(NutriKeyRoutes.SETTINGS) },
                 )
             }
 
             composable(NutriKeyRoutes.PROGRESS) {
-                Phase62bPlaceholderScreen(
-                    title = stringResource(R.string.tab_progress),
-                    icon = Icons.AutoMirrored.Rounded.ShowChart,
+                ProgressScreen(
+                    openLogWeightOnLaunch = pendingOpenLogWeight,
+                    onOpenLogWeightHandled = { pendingOpenLogWeight = false },
+                    onOpenWeeklyReport = { weekStart ->
+                        navController.navigate(NutriKeyRoutes.weeklyReport(weekStart))
+                    },
+                    onOpenSettings = { navigateToTopLevelTab(NutriKeyRoutes.SETTINGS) },
                 )
             }
 
             composable(NutriKeyRoutes.FRIENDS) {
-                Phase62bPlaceholderScreen(
-                    title = stringResource(R.string.tab_friends),
-                    icon = Icons.Rounded.Group,
+                FriendsScreen(
+                    pendingInvite = pendingFriendInvite,
+                    onPendingInviteHandled = { pendingFriendInvite = null },
                 )
             }
 
             composable(NutriKeyRoutes.SETTINGS) {
-                Phase62bPlaceholderScreen(
-                    title = stringResource(R.string.tab_settings),
-                    icon = Icons.Rounded.Settings,
-                )
+                SettingsScreen()
             }
 
-            composable(NutriKeyRoutes.WEEKLY_REPORT) {
-                Phase62bPlaceholderScreen(
-                    title = stringResource(R.string.weekly_report_title),
-                    icon = Icons.AutoMirrored.Rounded.ShowChart,
+            composable(
+                route = NutriKeyRoutes.WEEKLY_REPORT_PATTERN,
+                arguments = listOf(
+                    navArgument("weekStart") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry ->
+                val rawWeekStart = entry.arguments?.getString("weekStart").orEmpty()
+                WeeklyReportScreen(
+                    initialWeekStartDate = rawWeekStart.takeIf { it.isNotBlank() },
                     onNavigateBack = { navController.popBackStack() },
+                    onOpenSettings = { navigateToTopLevelTab(NutriKeyRoutes.SETTINGS) },
                 )
             }
 
@@ -266,63 +276,9 @@ private fun MainAppShell(
                     initialMode = initialMode,
                     initialDate = rawDate.takeIf { it.isNotBlank() },
                     onNavigateBack = { navController.popBackStack() },
-                    onOpenSettings = {
-                        navController.navigate(NutriKeyRoutes.SETTINGS) {
-                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                            launchSingleTop = true
-                        }
-                    },
+                    onOpenSettings = { navigateToTopLevelTab(NutriKeyRoutes.SETTINGS) },
                 )
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun Phase62bPlaceholderScreen(
-    title: String,
-    icon: ImageVector,
-    onNavigateBack: (() -> Unit)? = null,
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            windowInsets = WindowInsets(0, 0, 0, 0),
-            title = { Text(title) },
-            navigationIcon = {
-                if (onNavigateBack != null) {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                }
-            },
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = stringResource(R.string.placeholder_phase62b_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }
