@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 class SecureKeyStorageContractTest {
 
     @Test
-    fun secretSlotsCoverAllSixAiProvidersAndFriendPrivateKey() {
+    fun secretSlotsCoverAllSevenAiProvidersAndFriendPrivateKey() {
         val providerKeys = AiProviderType.entries.map { SecretSlot.AiApiKey(it).storageKey }
         assertEquals(
             listOf(
@@ -21,11 +21,12 @@ class SecureKeyStorageContractTest {
                 "ai_key_KIMI",
                 "ai_key_DEEPSEEK",
                 "ai_key_QWEN",
+                "ai_key_GROQ",
             ),
             providerKeys,
         )
         assertEquals("friend_sync_privkey", SecretSlot.FriendSyncPrivateKey.storageKey)
-        assertEquals(7, SecretSlot.allSlots().size)
+        assertEquals(8, SecretSlot.allSlots().size)
     }
 
     @Test

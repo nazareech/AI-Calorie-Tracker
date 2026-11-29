@@ -12,6 +12,7 @@ object AiProviderDefaults {
             AiProviderType.KIMI -> "https://api.moonshot.ai/v1"
             AiProviderType.DEEPSEEK -> "https://api.deepseek.com/v1"
             AiProviderType.QWEN -> "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+            AiProviderType.GROQ -> "https://api.groq.com/openai/v1"
         }
 
     fun recommendedModels(providerType: AiProviderType): List<AiModelSpec> =
@@ -52,6 +53,12 @@ object AiProviderDefaults {
                 AiModelSpec("qwen-vl-plus", "Qwen VL Plus", supportsVision = true),
                 AiModelSpec("qwen-plus", "Qwen Plus (Text)", supportsVision = false),
             )
+
+            AiProviderType.GROQ -> listOf(
+                AiModelSpec("qwen/qwen3.8-27b", "Qwen 3.8 27B (Vision)", supportsVision = true),
+                AiModelSpec("openai/gpt-oss-120b", "GPT-OSS 120B (Text)", supportsVision = false),
+                AiModelSpec("openai/gpt-oss-20b", "GPT-OSS 20B (Text)", supportsVision = false),
+            )
         }
 
     fun defaultModel(providerType: AiProviderType): AiModelSpec =
@@ -63,7 +70,17 @@ object AiProviderDefaults {
             it.id.equals(normalized, ignoreCase = true)
         }
         if (known != null) return known.supportsVision
-        return providerType != AiProviderType.DEEPSEEK
+        if (providerType == AiProviderType.DEEPSEEK) return false
+        if (providerType == AiProviderType.GROQ) {
+            val lower = normalized.lowercase()
+            if (lower.startsWith("openai/gpt-oss") || lower.contains("gpt-oss")) return false
+            return lower.contains("vision") ||
+                lower.contains("qwen3.8") ||
+                lower.contains("scout") ||
+                lower.contains("maverick") ||
+                lower.contains("vl")
+        }
+        return true
     }
 
     /**
@@ -115,6 +132,7 @@ object AiProviderDefaults {
         AiProviderType.KIMI,
         AiProviderType.DEEPSEEK,
         AiProviderType.QWEN,
+        AiProviderType.GROQ,
     )
 
     private const val GEMINI_MODELS_PREFIX = "models/"

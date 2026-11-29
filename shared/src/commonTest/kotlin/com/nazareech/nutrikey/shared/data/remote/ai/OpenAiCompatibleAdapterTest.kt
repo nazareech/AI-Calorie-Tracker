@@ -466,4 +466,68 @@ class OpenAiCompatibleAdapterTest {
         assertEquals("Service temporarily overloaded", unavailableErr.reason)
         unavailableClient.close()
     }
+
+    @Test
+    fun groqVisionWorksWithQwen38AndBlocksPhotoOnGptOssTextOnlyModels() = runTest {
+        var requestCount = 0
+        var capturedUrl = ""
+        var capturedModel = ""
+        val engine = MockEngine { request ->
+            requestCount++
+            capturedUrl = request.url.toString()
+            capturedModel = NutriKeyJson.parseToJsonElement((request.body as TextContent).text)
+                .jsonObject["model"]?.jsonPrimitive?.content.orEmpty()
+            respond(
+                content = """
+                    {
+                      "choices": [
+                        {
+                          "message": {
+                            "role": "assistant",
+                            "content": "{\"dishName\":\"Grilled Salmon\",\"totalCalories\":460,\"proteinGrams\":42.0,\"fatGrams\":24.0,\"carbsGrams\":16.0,\"confidenceScore\":0.91,\"ingredients\":[]}"
+                          }
+                        }
+                      ]
+                    }
+                """.trimIndent(),
+                status = HttpStatusCode.OK,
+                headers = jsonHeaders(),
+            )
+        }
+
+        val client = HttpClientFactory.createAiHttpClient(engine = engine)
+        val adapter = OpenAiCompatibleAdapter(
+            providerType = AiProviderType.GROQ,
+            httpClient = client,
+            promptBuilder = promptBuilder,
+        )
+
+        // Text-only Groq model (openai/gpt-oss-120b) must be blocked locally before hitting network.
+        val blockedResult = adapter.analyzeMealPhoto(
+            config = testConfig(
+                provider = AiProviderType.GROQ,
+                modelId = "openai/gpt-oss-120b",
+            ),
+            imageJpegBytes = byteArrayOf(1, 2, 3),
+            userComment = "Lunch",
+            language = AppLanguage.EN,
+        )
+        assertEquals(0, requestCount)
+        assertTrue(blockedResult.exceptionOrNull() is AiError.VisionNotSupported)
+
+        // Default Groq Vision model (qwen/qwen3.8-27b) sends multimodal request to api.groq.com.
+        val visionResult = adapter.analyzeMealPhoto(
+            config = testConfig(provider = AiProviderType.GROQ),
+            imageJpegBytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0x01),
+            userComment = "200g salmon",
+            language = AppLanguage.EN,
+        ).getOrThrow()
+
+        assertEquals(1, requestCount)
+        assertEquals("https://api.groq.com/openai/v1/chat/completions", capturedUrl)
+        assertEquals("qwen/qwen3.8-27b", capturedModel)
+        assertEquals("Grilled Salmon", visionResult.dishName)
+        assertEquals(460, visionResult.totalCalories)
+        client.close()
+    }
 }

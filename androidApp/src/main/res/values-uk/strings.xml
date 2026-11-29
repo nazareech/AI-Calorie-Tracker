@@ -260,6 +260,13 @@
     <!-- Settings Screen -->
     <string name="settings_title">Налаштування</string>
     <string name="settings_section_ai">AI-провайдер (BYOK)</string>
+    <string name="provider_openai">OpenAI</string>
+    <string name="provider_gemini">Gemini</string>
+    <string name="provider_claude">Claude</string>
+    <string name="provider_kimi">Kimi</string>
+    <string name="provider_deepseek">DeepSeek</string>
+    <string name="provider_qwen">Qwen</string>
+    <string name="provider_groq">Groq</string>
     <string name="settings_ai_active_badge">Активний</string>
     <string name="settings_ai_key_saved_badge">Ключ збережено в Keystore</string>
     <string name="settings_ai_key_missing_badge">Ключ не задано</string>

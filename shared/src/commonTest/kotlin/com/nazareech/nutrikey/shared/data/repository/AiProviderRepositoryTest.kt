@@ -97,11 +97,15 @@ class AiProviderRepositoryTest {
         )
         val repository = AiProviderRepository(dao, keyStorage, registry)
 
-        // All 6 providers appear in settings UI with hasApiKey = false initially.
+        // All 7 providers appear in settings UI with hasApiKey = false initially.
         val initialItems = repository.observeAllProviderSettings().first()
-        assertEquals(6, initialItems.size)
+        assertEquals(7, initialItems.size)
         assertTrue(initialItems.none { it.isActive })
         assertTrue(initialItems.none { it.hasApiKey })
+        val groqDefault = initialItems.first { it.providerType == AiProviderType.GROQ }
+        assertEquals("https://api.groq.com/openai/v1", groqDefault.effectiveBaseUrl)
+        assertEquals("qwen/qwen3.8-27b", groqDefault.selectedModel)
+        assertTrue(groqDefault.supportsVision)
 
         // Save GEMINI config + key + activate.
         val geminiSecret = "synthetic-gemini-stored-key"
@@ -216,15 +220,50 @@ class AiProviderRepositoryTest {
     }
 
     @Test
-    fun registryContainsAllSixProvidersAcrossThreeAdapterImplementations() {
+    fun registryContainsAllSevenProvidersAcrossThreeAdapterImplementations() {
         val (registry, client) = buildRegistry(MockEngine { respond("{}", HttpStatusCode.OK) })
         assertEquals(AiProviderType.entries.toSet(), registry.registeredTypes())
         assertTrue(registry.get(AiProviderType.OPENAI) is OpenAiCompatibleAdapter)
         assertTrue(registry.get(AiProviderType.KIMI) is OpenAiCompatibleAdapter)
         assertTrue(registry.get(AiProviderType.DEEPSEEK) is OpenAiCompatibleAdapter)
         assertTrue(registry.get(AiProviderType.QWEN) is OpenAiCompatibleAdapter)
+        assertTrue(registry.get(AiProviderType.GROQ) is OpenAiCompatibleAdapter)
         assertTrue(registry.get(AiProviderType.GEMINI) is GeminiAdapter)
         assertTrue(registry.get(AiProviderType.CLAUDE) is ClaudeAdapter)
+        client.close()
+    }
+
+    @Test
+    fun groqSupportsVisionForQwen38AndMarksGptOssModelsTextOnly() = runTest {
+        assertEquals("https://api.groq.com/openai/v1", AiProviderDefaults.defaultBaseUrl(AiProviderType.GROQ))
+        assertEquals("qwen/qwen3.8-27b", AiProviderDefaults.defaultModel(AiProviderType.GROQ).id)
+        assertEquals(
+            listOf("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"),
+            AiProviderDefaults.recommendedModels(AiProviderType.GROQ).map { it.id },
+        )
+
+        assertTrue(AiProviderDefaults.supportsVision(AiProviderType.GROQ, "qwen/qwen3.8-27b"))
+        assertFalse(AiProviderDefaults.supportsVision(AiProviderType.GROQ, "openai/gpt-oss-120b"))
+        assertFalse(AiProviderDefaults.supportsVision(AiProviderType.GROQ, "openai/gpt-oss-20b"))
+        assertFalse(AiProviderDefaults.supportsVision(AiProviderType.GROQ, "openai/gpt-oss-70b"))
+
+        val dao = InMemoryAiProviderConfigDao()
+        val keyStorage = FakeSecureKeyStorage()
+        val (registry, client) = buildRegistry(MockEngine { respond("{}", HttpStatusCode.OK) })
+        val repository = AiProviderRepository(dao, keyStorage, registry)
+
+        repository.saveProviderConfiguration(
+            providerType = AiProviderType.GROQ,
+            selectedModel = "openai/gpt-oss-120b",
+            apiKey = SecretValue("gsk_synthetic_groq_key"),
+            activate = true,
+        ).getOrThrow()
+
+        val activeConfig = repository.getActiveConfig().getOrThrow()
+        assertEquals(AiProviderType.GROQ, activeConfig.providerType)
+        assertEquals("https://api.groq.com/openai/v1", activeConfig.baseUrl)
+        assertEquals("openai/gpt-oss-120b", activeConfig.modelId)
+        assertFalse(activeConfig.supportsVision)
         client.close()
     }
 }
