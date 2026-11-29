@@ -30,7 +30,7 @@ interface BarcodeRemoteDataSource {
     ): Result<BarcodeProduct>
 }
 
-class OpenFoodFactsClient(
+internal class OpenFoodFactsClient(
     private val httpClient: HttpClient,
     private val json: Json = NutriKeyJson,
     private val baseUrl: String = DEFAULT_BASE_URL,

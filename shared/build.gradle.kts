@@ -38,6 +38,7 @@ kotlin {
         iosTarget.binaries.framework {
             baseName = "Shared"
             isStatic = true
+            binaryOption("bundleId", "com.nazareech.nutrikey.shared")
             sharedXcFramework.add(this)
         }
     }

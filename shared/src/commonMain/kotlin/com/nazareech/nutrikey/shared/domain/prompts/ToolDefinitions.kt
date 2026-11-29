@@ -9,7 +9,7 @@ import kotlinx.serialization.json.put
 
 data class AiToolProperty(
     val type: String,
-    val description: String,
+    val schemaDescription: String,
     val enumValues: List<String> = emptyList(),
     val itemProperties: Map<String, AiToolProperty> = emptyMap(),
     val itemRequired: List<String> = emptyList(),
@@ -17,7 +17,7 @@ data class AiToolProperty(
 
 data class AiToolDefinition(
     val name: String,
-    val description: String,
+    val schemaDescription: String,
     val properties: Map<String, AiToolProperty>,
     val required: List<String>,
 ) {
@@ -38,7 +38,7 @@ data class AiToolDefinition(
     private fun AiToolProperty.toJsonSchema(): JsonObject =
         buildJsonObject {
             put("type", type)
-            put("description", description)
+            put("description", schemaDescription)
             if (enumValues.isNotEmpty()) {
                 put("enum", JsonArray(enumValues.map(::JsonPrimitive)))
             }
@@ -68,36 +68,36 @@ object ToolDefinitions {
 
     val logMeal: AiToolDefinition = AiToolDefinition(
         name = AiToolCall.TOOL_LOG_MEAL,
-        description = "Log a meal with estimated calories and macronutrients into the user's daily food diary.",
+        schemaDescription = "Log a meal with estimated calories and macronutrients into the user's daily food diary.",
         properties = mapOf(
             "mealType" to AiToolProperty(
                 type = "string",
-                description = "Meal category for the food entry.",
+                schemaDescription = "Meal category for the food entry.",
                 enumValues = listOf("BREAKFAST", "LUNCH", "DINNER", "SNACK"),
             ),
             "dishName" to AiToolProperty(
                 type = "string",
-                description = "Concise human-readable name of the dish in the user's language.",
+                schemaDescription = "Concise human-readable name of the dish in the user's language.",
             ),
             "totalCalories" to AiToolProperty(
                 type = "integer",
-                description = "Total estimated calories (>= 0).",
+                schemaDescription = "Total estimated calories (>= 0).",
             ),
             "proteinGrams" to AiToolProperty(
                 type = "number",
-                description = "Total protein in grams (>= 0).",
+                schemaDescription = "Total protein in grams (>= 0).",
             ),
             "fatGrams" to AiToolProperty(
                 type = "number",
-                description = "Total fat in grams (>= 0).",
+                schemaDescription = "Total fat in grams (>= 0).",
             ),
             "carbsGrams" to AiToolProperty(
                 type = "number",
-                description = "Total carbohydrates in grams (>= 0).",
+                schemaDescription = "Total carbohydrates in grams (>= 0).",
             ),
             "ingredients" to AiToolProperty(
                 type = "array",
-                description = "Optional breakdown of individual ingredients.",
+                schemaDescription = "Optional breakdown of individual ingredients.",
                 itemProperties = mapOf(
                     "name" to AiToolProperty("string", "Ingredient name."),
                     "estimatedWeightGrams" to AiToolProperty("integer", "Estimated weight in grams."),
@@ -128,11 +128,11 @@ object ToolDefinitions {
 
     val logWater: AiToolDefinition = AiToolDefinition(
         name = AiToolCall.TOOL_LOG_WATER,
-        description = "Log a water intake entry in milliliters into the user's daily water tracker.",
+        schemaDescription = "Log a water intake entry in milliliters into the user's daily water tracker.",
         properties = mapOf(
             "amountMl" to AiToolProperty(
                 type = "integer",
-                description = "Amount of water consumed in milliliters (1 to 5000).",
+                schemaDescription = "Amount of water consumed in milliliters (1 to 5000).",
             ),
         ),
         required = listOf("amountMl"),
@@ -140,15 +140,15 @@ object ToolDefinitions {
 
     val logWeight: AiToolDefinition = AiToolDefinition(
         name = AiToolCall.TOOL_LOG_WEIGHT,
-        description = "Log a body weight measurement in kilograms into the user's weight journal.",
+        schemaDescription = "Log a body weight measurement in kilograms into the user's weight journal.",
         properties = mapOf(
             "weightKg" to AiToolProperty(
                 type = "number",
-                description = "Body weight in kilograms (30.0 to 300.0).",
+                schemaDescription = "Body weight in kilograms (30.0 to 300.0).",
             ),
             "note" to AiToolProperty(
                 type = "string",
-                description = "Optional short note about the weigh-in.",
+                schemaDescription = "Optional short note about the weigh-in.",
             ),
         ),
         required = listOf("weightKg"),

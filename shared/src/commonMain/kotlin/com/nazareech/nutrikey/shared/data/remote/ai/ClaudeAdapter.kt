@@ -25,7 +25,7 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
 @OptIn(ExperimentalEncodingApi::class)
-class ClaudeAdapter(
+internal class ClaudeAdapter(
     private val httpClient: HttpClient,
     private val promptBuilder: PromptBuilder,
     private val sanitizer: JsonResponseSanitizer = JsonResponseSanitizer(),
@@ -390,7 +390,7 @@ class ClaudeAdapter(
     private fun encodeToolDefinition(tool: AiToolDefinition): JsonObject =
         buildJsonObject {
             put("name", tool.name)
-            put("description", tool.description)
+            put("description", tool.schemaDescription)
             put("input_schema", tool.toParametersJsonSchema())
         }
 

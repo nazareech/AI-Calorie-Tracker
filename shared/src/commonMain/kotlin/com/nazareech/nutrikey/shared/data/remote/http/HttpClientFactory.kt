@@ -12,9 +12,9 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 
-expect fun createPlatformHttpEngine(): HttpClientEngine
+internal expect fun createPlatformHttpEngine(): HttpClientEngine
 
-object HttpClientFactory {
+internal object HttpClientFactory {
     const val CONNECT_TIMEOUT_MS = 15_000L
     const val SOCKET_TIMEOUT_MS = 90_000L
     const val REQUEST_TIMEOUT_MS = 90_000L
@@ -52,7 +52,7 @@ object HttpClientFactory {
     }
 }
 
-class SecretRedactingKtorLogger(
+internal class SecretRedactingKtorLogger(
     private val delegate: Logger,
 ) : Logger {
     override fun log(message: String) {
