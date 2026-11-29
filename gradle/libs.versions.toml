@@ -20,6 +20,7 @@ androidx-health-connect = "1.1.0"
 androidx-work = "2.11.0"
 androidx-camera = "1.5.2"
 mlkit-barcode-scanning = "17.3.0"
+zxing-core = "3.5.3"
 androidx-room = "2.8.5"
 androidx-sqlite = "2.7.1"
 
@@ -93,6 +94,7 @@ androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.r
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "androidx-camera" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "androidx-camera" }
 mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkit-barcode-scanning" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing-core" }
 
 # Jetpack Glance (Android Home Screen Widget)
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "androidx-glance" }

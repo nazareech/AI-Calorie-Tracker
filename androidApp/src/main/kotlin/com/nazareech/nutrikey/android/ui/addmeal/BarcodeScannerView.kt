@@ -34,38 +34,50 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
+enum class ScannerMode {
+    RETAIL_BARCODES,
+    QR_CODE,
+}
+
 /**
- * Live CameraX + ML Kit barcode scanner supporting retail food barcodes
- * (EAN-13, EAN-8, UPC-A, UPC-E, CODE-128). Automatically stops emitting after the first
- * valid detection and releases camera + analyzer resources on disposal.
+ * Live CameraX + ML Kit code scanner supporting retail food barcodes
+ * (EAN-13, EAN-8, UPC-A, UPC-E, CODE-128) and friend invite QR codes.
+ * Automatically stops emitting after the first valid detection and releases camera
+ * and analyzer resources on disposal.
  */
 @Composable
 fun BarcodeScannerView(
     onBarcodeDetected: (String) -> Unit,
     modifier: Modifier = Modifier,
+    mode: ScannerMode = ScannerMode.RETAIL_BARCODES,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnBarcodeDetected by rememberUpdatedState(onBarcodeDetected)
 
-    val detected = remember { AtomicBoolean(false) }
-    val disposed = remember { AtomicBoolean(false) }
-    val cameraProviderRef = remember { AtomicReference<ProcessCameraProvider?>(null) }
-    val analysisExecutor = remember { Executors.newSingleThreadExecutor() }
-    val scanner = remember {
-        val options = BarcodeScannerOptions.Builder()
-            .setBarcodeFormats(
+    val detected = remember(mode) { AtomicBoolean(false) }
+    val disposed = remember(mode) { AtomicBoolean(false) }
+    val cameraProviderRef = remember(mode) { AtomicReference<ProcessCameraProvider?>(null) }
+    val analysisExecutor = remember(mode) { Executors.newSingleThreadExecutor() }
+    val scanner = remember(mode) {
+        val optionsBuilder = BarcodeScannerOptions.Builder()
+        when (mode) {
+            ScannerMode.RETAIL_BARCODES -> optionsBuilder.setBarcodeFormats(
                 Barcode.FORMAT_EAN_13,
                 Barcode.FORMAT_EAN_8,
                 Barcode.FORMAT_UPC_A,
                 Barcode.FORMAT_UPC_E,
                 Barcode.FORMAT_CODE_128,
             )
-            .build()
-        BarcodeScanning.getClient(options)
+
+            ScannerMode.QR_CODE -> optionsBuilder.setBarcodeFormats(
+                Barcode.FORMAT_QR_CODE,
+            )
+        }
+        BarcodeScanning.getClient(optionsBuilder.build())
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, mode) {
         onDispose {
             disposed.set(true)
             runCatching { cameraProviderRef.getAndSet(null)?.unbindAll() }
@@ -138,8 +150,16 @@ fun BarcodeScannerView(
         Canvas(modifier = Modifier.fillMaxSize()) {
             val strokePx = 4.dp.toPx()
             val cornerLen = 28.dp.toPx()
-            val boxWidth = size.width * 0.74f
-            val boxHeight = size.height * 0.50f
+            val boxWidth: Float
+            val boxHeight: Float
+            if (mode == ScannerMode.QR_CODE) {
+                val side = minOf(size.width, size.height) * 0.68f
+                boxWidth = side
+                boxHeight = side
+            } else {
+                boxWidth = size.width * 0.74f
+                boxHeight = size.height * 0.50f
+            }
             val left = (size.width - boxWidth) / 2f
             val top = (size.height - boxHeight) / 2f
             val right = left + boxWidth
