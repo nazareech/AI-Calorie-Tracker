@@ -22,4 +22,7 @@
     <string name="action_cancel">Anuluj</string>
     <string name="action_retry">Ponów</string>
     <string name="action_undo">Cofnij</string>
+
+    <!-- Home Screen Widget -->
+    <string name="widget_daily_progress_description">Dzienne kalorie, makroskładniki, woda i szybkie akcje</string>
 </resources>
