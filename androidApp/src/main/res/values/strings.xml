@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">NutriKey</string>
-    <string name="bootstrap_subtitle">Local-First AI Calorie &amp; Nutrition Tracker</string>
-    <string name="bootstrap_platform_label">Running on %1$s</string>
 
     <!-- Navigation Tabs -->
     <string name="tab_dashboard">Dashboard</string>
@@ -17,12 +15,161 @@
     <string name="language_en">English</string>
     <string name="language_pl">Polski</string>
 
-    <!-- Common Actions -->
+    <!-- Common Actions & Units -->
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_retry">Retry</string>
     <string name="action_undo">Undo</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_back">Back</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_open_settings">Settings</string>
+    <string name="unit_kcal">kcal</string>
+    <string name="unit_g">g</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_kg">kg</string>
 
     <!-- Home Screen Widget -->
     <string name="widget_daily_progress_description">Daily calories, macros, water progress and quick actions</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Welcome to NutriKey</string>
+    <string name="onboarding_subtitle">Local-first AI nutrition tracker. Your data stays on your device.</string>
+    <string name="onboarding_section_language">Language</string>
+    <string name="onboarding_section_profile">Your profile</string>
+    <string name="onboarding_nickname_label">Name or nickname</string>
+    <string name="onboarding_nickname_placeholder">e.g. Alex</string>
+    <string name="onboarding_gender_label">Biological sex</string>
+    <string name="onboarding_gender_male">Male</string>
+    <string name="onboarding_gender_female">Female</string>
+    <string name="onboarding_birth_date_label">Birth date (YYYY-MM-DD)</string>
+    <string name="onboarding_height_label">Height (cm)</string>
+    <string name="onboarding_weight_label">Current weight (kg)</string>
+    <string name="onboarding_target_weight_label">Target weight (kg, optional)</string>
+    <string name="onboarding_activity_label">Activity level</string>
+    <string name="onboarding_activity_sedentary">Sedentary</string>
+    <string name="onboarding_activity_light">Light (1–3 workouts/wk)</string>
+    <string name="onboarding_activity_moderate">Moderate (3–5 workouts/wk)</string>
+    <string name="onboarding_activity_active">Active (6–7 workouts/wk)</string>
+    <string name="onboarding_activity_very_active">Very active</string>
+    <string name="onboarding_goal_label">Goal</string>
+    <string name="onboarding_goal_lose">Lose weight</string>
+    <string name="onboarding_goal_maintain">Maintain</string>
+    <string name="onboarding_goal_gain">Gain mass</string>
+    <string name="onboarding_preview_title">Estimated daily targets</string>
+    <string name="onboarding_preview_kcal">%1$d kcal / day</string>
+    <string name="onboarding_preview_bmr_tdee">BMR %1$d · TDEE %2$d kcal</string>
+    <string name="onboarding_preview_water">Water: %1$d ml / day</string>
+    <string name="onboarding_safe_minimum_note">Adjusted to safe daily calorie minimum for your profile.</string>
+    <string name="onboarding_disclaimer_text">I understand that calorie and macro targets are estimates for informational purposes and do not replace medical advice.</string>
+    <string name="onboarding_finish_button">Start tracking</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_today">Today</string>
+    <string name="dashboard_previous_day">Previous day</string>
+    <string name="dashboard_next_day">Next day</string>
+    <string name="dashboard_pick_date">Choose date</string>
+    <string name="dashboard_calories_remaining">Remaining</string>
+    <string name="dashboard_calories_over">Over target</string>
+    <string name="dashboard_calories_eaten_of">%1$d / %2$d kcal</string>
+    <string name="dashboard_macro_protein">Protein</string>
+    <string name="dashboard_macro_fat">Fat</string>
+    <string name="dashboard_macro_carbs">Carbs</string>
+    <string name="dashboard_macro_progress">%1$s / %2$s g</string>
+    <string name="dashboard_water_title">Hydration</string>
+    <string name="dashboard_water_progress">%1$d / %2$d ml</string>
+    <string name="dashboard_water_add_150">+150 ml</string>
+    <string name="dashboard_water_add_250">+250 ml</string>
+    <string name="dashboard_water_add_500">+500 ml</string>
+    <string name="dashboard_activity_title">Activity</string>
+    <string name="dashboard_steps_value">%1$d steps</string>
+    <string name="dashboard_burned_value">%1$d kcal burned</string>
+    <string name="dashboard_burned_added_badge">+ added to target</string>
+    <string name="dashboard_sync_activity">Sync</string>
+    <string name="dashboard_health_permission_banner">Allow Health Connect or step sensor access to sync steps and active calories.</string>
+    <string name="dashboard_health_grant_action">Grant access</string>
+    <string name="dashboard_monday_banner_title">Last week is complete</string>
+    <string name="dashboard_monday_banner_body">View local statistics and generate your personalized AI weekly report.</string>
+    <string name="dashboard_monday_banner_action">Open report</string>
+    <string name="dashboard_meals_section">Meals</string>
+    <string name="dashboard_meals_empty">No meals logged for this day yet. Tap + to add your first meal.</string>
+    <string name="dashboard_add_meal_cd">Add meal</string>
+    <string name="dashboard_delete_meal_title">Delete meal?</string>
+    <string name="dashboard_delete_meal_body">Remove \"%1$s\" from this day\'s log?</string>
+    <string name="dashboard_quick_add_title">Add meal</string>
+    <string name="dashboard_meal_ingredients_count">%1$d ingredients</string>
+
+    <!-- Meal Types -->
+    <string name="meal_type_breakfast">Breakfast</string>
+    <string name="meal_type_lunch">Lunch</string>
+    <string name="meal_type_dinner">Dinner</string>
+    <string name="meal_type_snack">Snack</string>
+
+    <!-- Add Meal Screen -->
+    <string name="add_meal_title">Add meal</string>
+    <string name="add_meal_confirm_title">Confirm meal</string>
+    <string name="add_meal_mode_photo">Photo (AI)</string>
+    <string name="add_meal_mode_text">Text (AI)</string>
+    <string name="add_meal_mode_barcode">Barcode</string>
+    <string name="add_meal_mode_manual">Manual</string>
+    <string name="add_meal_photo_take">Take photo</string>
+    <string name="add_meal_photo_gallery">Choose from gallery</string>
+    <string name="add_meal_photo_comment_label">Optional comment for AI</string>
+    <string name="add_meal_photo_comment_hint">e.g. 200 g buckwheat, grilled chicken, 1 tbsp oil</string>
+    <string name="add_meal_photo_selected">Photo ready for AI analysis</string>
+    <string name="add_meal_analyze_photo">Analyze photo</string>
+    <string name="add_meal_text_label">Describe what you ate</string>
+    <string name="add_meal_text_hint">e.g. Oatmeal 60 g dry, 1 banana, 15 g peanut butter</string>
+    <string name="add_meal_analyze_text">Analyze text</string>
+    <string name="add_meal_barcode_scan_title">Point camera at barcode</string>
+    <string name="add_meal_barcode_start_camera">Open camera scanner</string>
+    <string name="add_meal_barcode_stop_camera">Close camera</string>
+    <string name="add_meal_barcode_camera_permission">Camera permission is needed to scan barcodes. You can also enter the barcode manually below.</string>
+    <string name="add_meal_barcode_grant_camera">Allow camera</string>
+    <string name="add_meal_barcode_label">Barcode (EAN-13 / UPC)</string>
+    <string name="add_meal_barcode_weight_label">Portion weight (g)</string>
+    <string name="add_meal_barcode_lookup">Find product</string>
+    <string name="add_meal_barcode_manual_title">Product not found — add manually</string>
+    <string name="add_meal_barcode_product_name">Product name</string>
+    <string name="add_meal_barcode_brand">Brand (optional)</string>
+    <string name="add_meal_barcode_kcal_100g">kcal / 100 g</string>
+    <string name="add_meal_barcode_protein_100g">Protein / 100 g</string>
+    <string name="add_meal_barcode_fat_100g">Fat / 100 g</string>
+    <string name="add_meal_barcode_carbs_100g">Carbs / 100 g</string>
+    <string name="add_meal_barcode_save_product">Save to cache &amp; continue</string>
+    <string name="add_meal_manual_start">Open manual form</string>
+    <string name="add_meal_manual_subtitle">Log calories and macros offline without AI.</string>
+    <string name="add_meal_dish_name_label">Dish name</string>
+    <string name="add_meal_calories_label">Calories (kcal)</string>
+    <string name="add_meal_protein_label">Protein (g)</string>
+    <string name="add_meal_fat_label">Fat (g)</string>
+    <string name="add_meal_carbs_label">Carbs (g)</string>
+    <string name="add_meal_portion_scale_title">Portion size (%1$sx)</string>
+    <string name="add_meal_ingredients_title">Ingredients</string>
+    <string name="add_meal_add_ingredient">Add ingredient</string>
+    <string name="add_meal_ingredient_name">Ingredient</string>
+    <string name="add_meal_ingredient_weight">Weight (g)</string>
+    <string name="add_meal_ai_confidence">AI confidence: %1$d%%</string>
+    <string name="add_meal_analyzing">Analyzing with AI…</string>
+    <string name="add_meal_looking_up_barcode">Searching Open Food Facts…</string>
+    <string name="add_meal_vision_unsupported_title">Selected model does not support photos</string>
+    <string name="add_meal_vision_unsupported_body">%1$s (%2$s) is text-only. Switch to Text (AI) or choose a vision-capable model in Settings.</string>
+    <string name="add_meal_switch_to_text">Use Text (AI)</string>
+    <string name="add_meal_save_button">Save meal</string>
+
+    <!-- AI / Network Errors -->
+    <string name="error_missing_api_key">No active AI API key configured. Add a key in Settings or use Barcode / Manual input.</string>
+    <string name="error_invalid_api_key">Invalid API key for %1$s. Please verify it in Settings.</string>
+    <string name="error_quota_exceeded">Rate limit or balance exceeded for %1$s. Try again later or top up your account.</string>
+    <string name="error_network_unavailable">No internet connection. Offline manual entry and cached barcodes remain available.</string>
+    <string name="error_timeout">Request timed out. Please try again.</string>
+    <string name="error_server">AI provider (%1$s) returned HTTP %2$d. Please try again.</string>
+    <string name="error_invalid_response">Could not parse the AI response: %1$s</string>
+    <string name="error_barcode_not_found">Barcode %1$s was not found in Open Food Facts. You can save it manually below.</string>
+    <string name="error_invalid_barcode">Invalid barcode format: %1$s</string>
+
+    <!-- Phase 6.2b Placeholders -->
+    <string name="placeholder_phase62b_subtitle">This screen is connected to navigation and shared ViewModel; full Compose UI arrives in Phase 6.2b.</string>
+    <string name="weekly_report_title">Weekly report</string>
 </resources>

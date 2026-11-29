@@ -18,6 +18,8 @@ androidx-compose-bom = "2026.06.01"
 androidx-glance = "1.1.1"
 androidx-health-connect = "1.1.0"
 androidx-work = "2.11.0"
+androidx-camera = "1.5.2"
+mlkit-barcode-scanning = "17.3.0"
 androidx-room = "2.8.5"
 androidx-sqlite = "2.7.1"
 
@@ -83,6 +85,14 @@ androidx-compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+
+# CameraX & ML Kit Barcode Scanning (Android Native UI only)
+androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "androidx-camera" }
+androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "androidx-camera" }
+androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "androidx-camera" }
+androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "androidx-camera" }
+mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkit-barcode-scanning" }
 
 # Jetpack Glance (Android Home Screen Widget)
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "androidx-glance" }
