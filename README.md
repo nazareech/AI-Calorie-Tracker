@@ -10,7 +10,7 @@ No accounts, no cloud database, no subscription middleware, and no proxy servers
 
 - **100% Local-First & Zero-Backend (BYOK):** Zero proprietary backend, auth server, cloud database, or AI proxy. All data lives locally in **Room KMP** (`BundledSQLiteDriver`) and all secrets stay in hardware-backed OS key stores (**Android Keystore + Tink AEAD** / **iOS Keychain**).
 - **Shared KMP Core + Native Platform UIs:** All domain calculators, Room entities/DAOs, repositories, Ktor clients, AI adapters, prompts, cryptography, and MVI ViewModels live in `shared/commonMain`. Android (`androidApp`) uses Jetpack Compose (Material 3) & Jetpack Glance; iOS (`iosApp`) uses SwiftUI & WidgetKit/AppIntents connected through **Touchlab SKIE**.
-- **6 AI Providers via 3 Unified Adapters:** One active provider across the entire app, served cleanly by `OpenAiCompatibleAdapter`, `GeminiAdapter`, and `ClaudeAdapter`.
+- **7 AI Providers via 3 Unified Adapters:** One active provider across the entire app, served cleanly by `OpenAiCompatibleAdapter`, `GeminiAdapter`, and `ClaudeAdapter`.
 - **Zero Background AI Calls:** Weekly local notifications (`WorkManager` on Android, `UNUserNotificationCenter` on iOS) operate 100% offline. Monday's weekly review notification opens `nutrikey://weekly-report/generate`, where 7-day analytics render instantaneously from Room and AI narrative generation runs **strictly in foreground** when tapped.
 - **Non-Destructive Progress Controls:** Toggling `progressTrackingEnabled` off immediately cancels both weekly local notifications and hides the Progress tab and weekly prompt banner without ever deleting historical `weight_logs` or `weekly_reports`.
 
@@ -18,7 +18,7 @@ No accounts, no cloud database, no subscription middleware, and no proxy servers
 
 ## Supported AI Providers (BYOK)
 
-NutriKey supports **6 major AI providers** through **3 clean Ktor adapters**, with automatic input sanitization, JSON response cleanup (including single automatic retry on malformed JSON), secret redaction in HTTP logs, and typed error mapping:
+NutriKey supports **7 major AI providers** through **3 clean Ktor adapters**, with automatic input sanitization, JSON response cleanup (including single automatic retry on malformed JSON), secret redaction in HTTP logs, and typed error mapping:
 
 | Adapter | Provider | Default Model | Vision Support | Endpoint Auth |
 | :--- | :--- | :--- | :---: | :--- |
@@ -27,6 +27,7 @@ NutriKey supports **6 major AI providers** through **3 clean Ktor adapters**, wi
 | `OpenAiCompatibleAdapter` | **Kimi (Moonshot AI)** | `moonshot-v1-8k-vision-preview` (`moonshot-v1-8k`) | Model-dependent | `Authorization: Bearer` |
 | `OpenAiCompatibleAdapter` | **DeepSeek** | `deepseek-chat` (`deepseek-reasoner`) | Text-only | `Authorization: Bearer` |
 | `OpenAiCompatibleAdapter` | **Qwen (Alibaba DashScope)** | `qwen-vl-max` (`qwen-vl-plus`, `qwen-plus`) | Model-dependent | `Authorization: Bearer` |
+| `OpenAiCompatibleAdapter` | **Groq** | `qwen/qwen3.8-27b` (`openai/gpt-oss-120b`, `openai/gpt-oss-20b`) | Model-dependent | `Authorization: Bearer` |
 | `ClaudeAdapter` | **Anthropic Claude** | `claude-sonnet-4-20250514` (`claude-3-5-haiku-20241022`) | Yes | `x-api-key` + `anthropic-version` |
 
 > When a text-only model (`supportsVision == false`, such as `deepseek-chat`) is active, photo analysis is gracefully gated in the UI with a helpful banner while text AI meal analysis, barcode scanning, AI chat with Function Calling, and weekly AI reports continue working seamlessly.
@@ -199,7 +200,7 @@ To run shared KMP tests on the iOS Simulator on macOS:
 
 ### 3. Configuring an AI Provider (BYOK)
 1. Complete the initial onboarding flow to compute your personalized daily targets.
-2. Open **Settings → AI Provider (BYOK)**, select one of the 6 supported providers (e.g., Google Gemini with default `gemini-flash-latest`), and paste your API key.
+2. Open **Settings → AI Provider (BYOK)**, select one of the 7 supported providers (e.g., Google Gemini with default `gemini-flash-latest` or Groq with `qwen/qwen3.8-27b`), and paste your API key.
 3. Tap **Test Connection** to verify credentials directly against the provider API, then **Save & Activate**.
 
 ---

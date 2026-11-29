@@ -10,4 +10,5 @@ enum class AiProviderType {
     KIMI,
     DEEPSEEK,
     QWEN,
+    GROQ,
 }

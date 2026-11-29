@@ -1304,13 +1304,15 @@ private fun AboutNutriKeyCard(appVersion: String) {
     }
 }
 
+@Composable
 private fun AiProviderType.displayName(): String = when (this) {
-    AiProviderType.OPENAI -> "OpenAI"
-    AiProviderType.GEMINI -> "Gemini"
-    AiProviderType.CLAUDE -> "Claude"
-    AiProviderType.KIMI -> "Kimi"
-    AiProviderType.DEEPSEEK -> "DeepSeek"
-    AiProviderType.QWEN -> "Qwen"
+    AiProviderType.OPENAI -> stringResource(R.string.provider_openai)
+    AiProviderType.GEMINI -> stringResource(R.string.provider_gemini)
+    AiProviderType.CLAUDE -> stringResource(R.string.provider_claude)
+    AiProviderType.KIMI -> stringResource(R.string.provider_kimi)
+    AiProviderType.DEEPSEEK -> stringResource(R.string.provider_deepseek)
+    AiProviderType.QWEN -> stringResource(R.string.provider_qwen)
+    AiProviderType.GROQ -> stringResource(R.string.provider_groq)
 }
 
 private fun parseHourMinute(raw: String): Pair<Int, Int> {
