@@ -50,6 +50,11 @@ class AppLanguageManager(
         notificationRescheduler.reschedule()
     }
 
+    internal fun applyResolvedLanguage(language: AppLanguage) {
+        _currentLanguage.value = language
+        localeController.applyLanguage(language)
+    }
+
     fun currentAiLanguageName(): String = currentLanguage.value.aiLanguageName
 
     fun getMessage(key: DomainMessageKey): String =

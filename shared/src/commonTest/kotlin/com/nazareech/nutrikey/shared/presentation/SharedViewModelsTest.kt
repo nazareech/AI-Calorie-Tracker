@@ -9,9 +9,12 @@ import com.nazareech.nutrikey.shared.core.fitness.ActivitySource
 import com.nazareech.nutrikey.shared.core.fitness.DailyActivityReading
 import com.nazareech.nutrikey.shared.core.localization.AppLanguageManager
 import com.nazareech.nutrikey.shared.core.localization.LocalizedStringsProvider
+import com.nazareech.nutrikey.shared.core.notifications.NotificationSchedulePlan
 import com.nazareech.nutrikey.shared.core.notifications.NotificationSchedulingPolicy
+import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.backup.JsonBackupManager
+import com.nazareech.nutrikey.shared.data.local.room.DatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.local.room.DirectDatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.remote.ai.AiError
 import com.nazareech.nutrikey.shared.data.remote.barcode.BarcodeProduct
@@ -24,6 +27,8 @@ import com.nazareech.nutrikey.shared.data.repository.WaterRepository
 import com.nazareech.nutrikey.shared.data.repository.WeeklyReportRepository
 import com.nazareech.nutrikey.shared.data.repository.WeightRepository
 import com.nazareech.nutrikey.shared.data.widget.PendingWidgetWaterDelta
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.WidgetDailySnapshot
 import com.nazareech.nutrikey.shared.data.widget.WidgetSnapshotPublisher
 import com.nazareech.nutrikey.shared.di.AiProviderRegistry
 import com.nazareech.nutrikey.shared.domain.calculator.NutritionCalculator
@@ -66,8 +71,10 @@ import com.nazareech.nutrikey.shared.presentation.settings.BackupActionState
 import com.nazareech.nutrikey.shared.presentation.settings.ConnectionTestState
 import com.nazareech.nutrikey.shared.presentation.settings.SettingsViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -304,6 +311,101 @@ class SharedViewModelsTest {
             assertEquals(AppLanguage.UK, fx.userProfileRepository.getProfile()?.appLanguage)
             assertEquals(62.0, fx.weightRepository.getLatest()?.weightKg)
         } finally {
+            vm.clear()
+        }
+    }
+
+    @Test
+    fun onboardingRunsPostCommitEffectsOutsideTransactionAndSurvivesMidTransitionScopeCancel() = runTest {
+        val fx = TestFixture()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+
+        var activeTxDepth = 0
+        var widgetPublishCalls = 0
+        var widgetPublishedInsideTx = false
+        var notificationRescheduleCalls = 0
+        var notificationRescheduledInsideTx = false
+
+        val trackingTxRunner = object : DatabaseTransactionRunner {
+            override suspend fun <T> runInTransaction(block: suspend () -> T): T {
+                activeTxDepth++
+                return try {
+                    block()
+                } finally {
+                    activeTxDepth--
+                }
+            }
+        }
+        val trackingWidgetPublisher = object : TodayWidgetPublisher {
+            override suspend fun publishTodaySnapshot(): WidgetDailySnapshot? {
+                if (activeTxDepth > 0) widgetPublishedInsideTx = true
+                yield()
+                widgetPublishCalls++
+                return fx.widgetPublisher.publishTodaySnapshot()
+            }
+        }
+        val trackingRescheduler = object : ProgressNotificationRescheduler {
+            override suspend fun reschedule(): NotificationSchedulePlan {
+                if (activeTxDepth > 0) notificationRescheduledInsideTx = true
+                yield()
+                notificationRescheduleCalls++
+                return fx.rescheduleNotifications.reschedule()
+            }
+        }
+
+        val profileRepo = UserProfileRepository(
+            userProfileDao = fx.userProfileDao,
+            dailyTargetSnapshotDao = fx.snapshotDao,
+            transactionRunner = trackingTxRunner,
+        )
+        val saveProfile = SaveUserProfileUseCase(
+            userProfileRepository = profileRepo,
+            nutritionCalculator = fx.calculator,
+            languageManager = fx.languageManager,
+            dateTimeProvider = fx.clock,
+            widgetPublisher = trackingWidgetPublisher,
+            notificationRescheduler = trackingRescheduler,
+        )
+        val onboardingUseCase = OnboardingProfileUseCase(
+            saveUserProfileUseCase = saveProfile,
+            weightRepository = fx.weightRepository,
+            languageManager = fx.languageManager,
+            dateTimeProvider = fx.clock,
+            idGenerator = fx.idGenerator,
+            transactionRunner = trackingTxRunner,
+        )
+        val vm = OnboardingViewModel(
+            nutritionCalculator = fx.calculator,
+            onboardingProfileUseCase = onboardingUseCase,
+            languageManager = fx.languageManager,
+            dateTimeProvider = fx.clock,
+            coroutineDispatcher = dispatcher,
+        )
+
+        // Simulate AppLaunchViewModel -> MainAppShell immediately clearing OnboardingViewModel
+        // as soon as user_profile is persisted.
+        val transitionObserver = backgroundScope.launch(dispatcher) {
+            profileRepo.observeProfile().collect { profile ->
+                if (profile != null) {
+                    vm.clear()
+                }
+            }
+        }
+
+        try {
+            vm.updateNickname("Nazar")
+            vm.setMedicalDisclaimerAccepted(true)
+            vm.completeOnboarding().join()
+
+            assertFalse(widgetPublishedInsideTx, "WidgetSnapshotPublisher must never run inside an open SQLite transaction")
+            assertFalse(notificationRescheduledInsideTx, "RescheduleNotificationsUseCase must never run inside an open SQLite transaction")
+            assertEquals(1, widgetPublishCalls)
+            assertEquals(1, notificationRescheduleCalls)
+            assertTrue(vm.uiState.value.isCompleted)
+            assertEquals("Nazar", profileRepo.getProfile()?.nickname)
+            assertNotNull(fx.weightRepository.getLatest())
+        } finally {
+            transitionObserver.cancel()
             vm.clear()
         }
     }

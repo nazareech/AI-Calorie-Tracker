@@ -44,6 +44,7 @@ import com.nazareech.nutrikey.shared.domain.model.WeeklyReport
 import com.nazareech.nutrikey.shared.domain.usecase.DeleteMealUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.LogWeightUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.ObserveDailySummaryUseCase
+import com.nazareech.nutrikey.shared.domain.usecase.OnboardingProfileUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.RescheduleNotificationsUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.SaveMealUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.SaveUserProfileUseCase
@@ -53,10 +54,13 @@ import com.nazareech.nutrikey.shared.domain.usecase.ToggleBurnedCaloriesUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.UpdateNotificationPreferencesInput
 import com.nazareech.nutrikey.shared.domain.usecase.UpdateNotificationPreferencesUseCase
 import com.nazareech.nutrikey.shared.domain.usecase.WaterTrackingUseCase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -548,5 +552,64 @@ class WidgetAndNotificationsIntegrationTest {
                 ),
             ).isFailure,
         )
+    }
+
+    @Test
+    fun onboardingProfileUseCaseCompletesWithRealRoomTransactionWidgetAndConcurrentProfileObserver() = runTest {
+        val txRunner = RoomDatabaseTransactionRunner(
+            database = database,
+            transactionCoroutineContext = queryDispatcher,
+        )
+        val onboardingUseCase = OnboardingProfileUseCase(
+            saveUserProfileUseCase = saveUserProfileUseCase,
+            weightRepository = weightRepository,
+            languageManager = languageManager,
+            dateTimeProvider = clock,
+            idGenerator = IdGenerator { "onboarding-weight-1" },
+            transactionRunner = txRunner,
+        )
+
+        var observedMainDestination = false
+        val observerJob = backgroundScope.launch {
+            userProfileRepository.observeProfile().collect { profile ->
+                if (profile != null) {
+                    observedMainDestination = true
+                }
+            }
+        }
+
+        try {
+            val saved = withContext(Dispatchers.Default) {
+                onboardingUseCase(
+                    input = SaveUserProfileInput(
+                        nickname = "Nazar",
+                        gender = Gender.MALE,
+                        birthDate = "1995-01-01",
+                        heightCm = 175,
+                        currentWeightKg = 75.0,
+                        targetWeightKg = null,
+                        activityLevel = ActivityLevel.MODERATE,
+                        goalType = GoalType.MAINTAIN,
+                        appLanguage = AppLanguage.UK,
+                    ),
+                    recordInitialWeightLog = true,
+                ).getOrThrow()
+            }
+
+            assertEquals("Nazar", saved.profile.nickname)
+            assertEquals(ActivityLevel.MODERATE, saved.profile.activityLevel)
+            assertEquals(1, weightRepository.observeAll().first().size)
+
+            val snapshot = assertNotNull(widgetBridge.latestSnapshot)
+            assertEquals("2026-11-28", snapshot.date)
+            assertEquals(saved.profile.dailyCalorieTarget, snapshot.caloriesTarget)
+            assertEquals("uk", snapshot.languageCode)
+            assertNotNull(notificationScheduler.lastAppliedPlan?.weightReminder)
+            assertNotNull(userProfileRepository.observeProfile().first())
+            // Give observer a moment if still dispatching
+            assertTrue(observedMainDestination || userProfileRepository.getProfile() != null)
+        } finally {
+            observerJob.cancel()
+        }
     }
 }

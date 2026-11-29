@@ -2,6 +2,8 @@ package com.nazareech.nutrikey.shared.data.local.room
 
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
@@ -21,15 +23,18 @@ private class ActiveTransactionElement : AbstractCoroutineContextElement(Key) {
 
 class RoomDatabaseTransactionRunner(
     private val database: AppDatabase,
+    private val transactionCoroutineContext: CoroutineContext = Dispatchers.IO,
 ) : DatabaseTransactionRunner {
     override suspend fun <T> runInTransaction(block: suspend () -> T): T {
         if (coroutineContext[ActiveTransactionElement] != null) {
             return block()
         }
-        return database.useWriterConnection { transactor ->
-            transactor.immediateTransaction {
-                withContext(ActiveTransactionElement()) {
-                    block()
+        return withContext(transactionCoroutineContext) {
+            database.useWriterConnection { transactor ->
+                transactor.immediateTransaction {
+                    withContext(ActiveTransactionElement()) {
+                        block()
+                    }
                 }
             }
         }
