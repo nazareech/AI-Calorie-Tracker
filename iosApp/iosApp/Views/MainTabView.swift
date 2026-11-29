@@ -22,6 +22,11 @@ struct AddMealSheetRequest: Identifiable {
     }
 }
 
+struct WeeklyReportSheetRequest: Identifiable {
+    let id = UUID()
+    let weekStartDate: String?
+}
+
 struct FriendInviteBannerPayload: Equatable {
     let displayName: String
     let publicKeyHex: String
@@ -35,8 +40,8 @@ struct MainTabView: View {
 
     @State private var selectedTab: MainTab = .dashboard
     @State private var addMealSheetRequest: AddMealSheetRequest?
-    @State private var pendingWeeklyReportBanner = false
-    @State private var pendingProgressUpdateBanner = false
+    @State private var weeklyReportSheetRequest: WeeklyReportSheetRequest?
+    @State private var weightLogTrigger: Int = 0
     @State private var pendingFriendInvite: FriendInviteBannerPayload?
 
     private var deepLinkIdentity: String {
@@ -69,8 +74,7 @@ struct MainTabView: View {
                     )
                 },
                 onOpenWeeklyReport: {
-                    pendingWeeklyReportBanner = true
-                    selectedTab = .assistant
+                    weeklyReportSheetRequest = WeeklyReportSheetRequest(weekStartDate: nil)
                 }
             )
             .tabItem {
@@ -81,14 +85,13 @@ struct MainTabView: View {
             }
             .tag(MainTab.dashboard)
 
-            TabPlaceholderView(
-                titleKey: "tab_assistant",
-                subtitleKey: "placeholder_assistant_subtitle",
-                systemImage: "sparkles",
-                deepLinkBannerText: pendingWeeklyReportBanner
-                    ? AppLocaleSupport.localizedString("deeplink_weekly_report_banner", language: language)
-                    : nil,
-                onDismissDeepLinkBanner: { pendingWeeklyReportBanner = false }
+            ChatView(
+                onOpenWeeklyReport: {
+                    weeklyReportSheetRequest = WeeklyReportSheetRequest(weekStartDate: nil)
+                },
+                onOpenSettings: {
+                    selectedTab = .settings
+                }
             )
             .tabItem {
                 Label(
@@ -98,14 +101,14 @@ struct MainTabView: View {
             }
             .tag(MainTab.assistant)
 
-            TabPlaceholderView(
-                titleKey: "tab_progress",
-                subtitleKey: "placeholder_progress_subtitle",
-                systemImage: "chart.xyaxis.line",
-                deepLinkBannerText: pendingProgressUpdateBanner
-                    ? AppLocaleSupport.localizedString("deeplink_update_progress_banner", language: language)
-                    : nil,
-                onDismissDeepLinkBanner: { pendingProgressUpdateBanner = false }
+            ProgressTabView(
+                weightLogTrigger: weightLogTrigger,
+                onOpenSettings: {
+                    selectedTab = .settings
+                },
+                onOpenWeeklyReport: { weekStartDate in
+                    weeklyReportSheetRequest = WeeklyReportSheetRequest(weekStartDate: weekStartDate)
+                }
             )
             .tabItem {
                 Label(
@@ -115,19 +118,11 @@ struct MainTabView: View {
             }
             .tag(MainTab.progress)
 
-            TabPlaceholderView(
-                titleKey: "tab_friends",
-                subtitleKey: "placeholder_friends_subtitle",
-                systemImage: "person.2.fill",
-                deepLinkBannerText: pendingFriendInvite.map { invite in
-                    AppLocaleSupport.localizedFormat(
-                        "deeplink_friend_invite_banner",
-                        language: language,
-                        invite.displayName,
-                        String(invite.publicKeyHex.prefix(12))
-                    )
-                },
-                onDismissDeepLinkBanner: { pendingFriendInvite = nil }
+            FriendsView(
+                pendingInvite: pendingFriendInvite,
+                onConsumePendingInvite: {
+                    pendingFriendInvite = nil
+                }
             )
             .tabItem {
                 Label(
@@ -137,20 +132,14 @@ struct MainTabView: View {
             }
             .tag(MainTab.friends)
 
-            TabPlaceholderView(
-                titleKey: "tab_settings",
-                subtitleKey: "placeholder_settings_subtitle",
-                systemImage: "gearshape.fill",
-                deepLinkBannerText: nil,
-                onDismissDeepLinkBanner: {}
-            )
-            .tabItem {
-                Label(
-                    AppLocaleSupport.localizedString("tab_settings", language: language),
-                    systemImage: "gearshape.fill"
-                )
-            }
-            .tag(MainTab.settings)
+            SettingsView()
+                .tabItem {
+                    Label(
+                        AppLocaleSupport.localizedString("tab_settings", language: language),
+                        systemImage: "gearshape.fill"
+                    )
+                }
+                .tag(MainTab.settings)
         }
         .sheet(item: $addMealSheetRequest) { request in
             AddMealView(
@@ -160,6 +149,11 @@ struct MainTabView: View {
             )
             .environment(\.appLanguage, language)
             .environment(\.locale, AppLocaleSupport.locale(for: language))
+        }
+        .sheet(item: $weeklyReportSheetRequest) { request in
+            WeeklyReportView(initialWeekStartDate: request.weekStartDate)
+                .environment(\.appLanguage, language)
+                .environment(\.locale, AppLocaleSupport.locale(for: language))
         }
         .task(id: deepLinkIdentity) {
             handlePendingDeepLinkIfNeeded()
@@ -175,11 +169,11 @@ struct MainTabView: View {
             selectedTab = .dashboard
             addMealSheetRequest = AddMealSheetRequest(mode: payload.mode.toMealInputSource())
         case .updateProgress:
-            pendingProgressUpdateBanner = true
             selectedTab = .progress
+            weightLogTrigger += 1
         case .weeklyReportGenerate:
-            pendingWeeklyReportBanner = true
             selectedTab = .assistant
+            weeklyReportSheetRequest = WeeklyReportSheetRequest(weekStartDate: nil)
         case .friendInvite(let payload):
             pendingFriendInvite = FriendInviteBannerPayload(
                 displayName: payload.displayName,
