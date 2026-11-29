@@ -1,7 +1,7 @@
+import Shared
 import SwiftUI
 import UserNotifications
 import WidgetKit
-import Shared
 
 private final class NotificationDeepLinkDelegate: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationDeepLinkDelegate()
@@ -26,7 +26,7 @@ private final class NotificationDeepLinkDelegate: NSObject, UNUserNotificationCe
 @main
 struct NutriKeyApp: App {
     @Environment(\.scenePhase) private var scenePhase
-    @State private var lastDeepLink: URL?
+    @StateObject private var launchHost: SharedViewModelHost<AppLaunchViewModel, AppLaunchUiState>
 
     init() {
         KoinHelper.shared.start()
@@ -34,33 +34,33 @@ struct NutriKeyApp: App {
             WidgetCenter.shared.reloadAllTimelines()
         }
         UNUserNotificationCenter.current().delegate = NotificationDeepLinkDelegate.shared
+
+        let viewModel = KoinHelper.shared.createAppLaunchViewModel()
+        _launchHost = StateObject(
+            wrappedValue: SharedViewModelHost(
+                viewModel: viewModel,
+                stateFlow: \.uiState,
+                onClear: { $0.clear() }
+            )
+        )
     }
 
     var body: some Scene {
         WindowGroup {
-            ContentView(lastDeepLink: lastDeepLink)
+            RootView(launchHost: launchHost)
                 .onAppear {
                     NotificationDeepLinkDelegate.shared.onDeepLink = { url in
-                        lastDeepLink = url
+                        _ = launchHost.viewModel.handleDeepLinkUri(rawUri: url.absoluteString)
                     }
-                    syncWidgetAndNotifications()
                 }
                 .onChange(of: scenePhase) { newPhase in
                     if newPhase == .active {
-                        syncWidgetAndNotifications()
+                        _ = launchHost.viewModel.onAppForegrounded()
                     }
                 }
                 .onOpenURL { url in
-                    guard url.scheme == AppConfig.shared.DEEP_LINK_SCHEME else { return }
-                    lastDeepLink = url
+                    _ = launchHost.viewModel.handleDeepLinkUri(rawUri: url.absoluteString)
                 }
-        }
-    }
-
-    private func syncWidgetAndNotifications() {
-        Task {
-            _ = try? await KoinHelper.shared.syncPendingWidgetActions()
-            try? await KoinHelper.shared.rescheduleNotifications()
         }
     }
 }
