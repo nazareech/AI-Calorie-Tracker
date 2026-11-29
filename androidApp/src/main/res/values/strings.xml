@@ -259,6 +259,12 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
+    <string name="settings_edit_profile_title">Edit profile &amp; goals</string>
+    <string name="settings_edit_profile_subtitle">Update body parameters, activity level, and daily nutrition targets</string>
+    <string name="settings_edit_profile_summary">%1$s · %2$d kcal · %3$s</string>
+    <string name="edit_profile_title">Edit profile &amp; goals</string>
+    <string name="edit_profile_save_button">Save profile &amp; targets</string>
+    <string name="edit_profile_history_note">Updates today\'s and future daily targets. Historical targets from previous days stay unchanged.</string>
     <string name="settings_section_ai">AI Provider (BYOK)</string>
     <string name="provider_openai">OpenAI</string>
     <string name="provider_gemini">Gemini</string>

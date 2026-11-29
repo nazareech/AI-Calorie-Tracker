@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.Close
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Upload
@@ -93,6 +95,8 @@ import com.nazareech.nutrikey.shared.data.backup.BackupImportMode
 import com.nazareech.nutrikey.shared.data.backup.BackupSummary
 import com.nazareech.nutrikey.shared.data.remote.ai.AiProviderDefaults
 import com.nazareech.nutrikey.shared.domain.model.AiProviderType
+import com.nazareech.nutrikey.shared.domain.model.GoalType
+import com.nazareech.nutrikey.shared.domain.model.UserProfile
 import com.nazareech.nutrikey.shared.presentation.settings.BackupActionState
 import com.nazareech.nutrikey.shared.presentation.settings.ConnectionTestState
 import com.nazareech.nutrikey.shared.presentation.settings.SettingsUiState
@@ -110,7 +114,9 @@ private enum class ActiveTimePickerTarget {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(
+    onOpenEditProfile: () -> Unit = {},
+) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -379,6 +385,13 @@ fun SettingsScreen() {
                 }
             }
 
+            item(key = "edit_profile_section") {
+                ProfileSettingsEntryCard(
+                    profile = state.profile,
+                    onClick = onOpenEditProfile,
+                )
+            }
+
             item(key = "ai_provider_section") {
                 AiProviderConfigCard(
                     state = state,
@@ -460,6 +473,75 @@ fun SettingsScreen() {
             item(key = "about_section") {
                 AboutNutriKeyCard(appVersion = appVersion)
             }
+        }
+    }
+}
+
+@Composable
+private fun ProfileSettingsEntryCard(
+    profile: UserProfile?,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Person,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(10.dp),
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_edit_profile_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                val subtitle = if (profile != null) {
+                    val goalLabel = when (profile.goalType) {
+                        GoalType.LOSE -> stringResource(R.string.onboarding_goal_lose)
+                        GoalType.MAINTAIN -> stringResource(R.string.onboarding_goal_maintain)
+                        GoalType.GAIN -> stringResource(R.string.onboarding_goal_gain)
+                    }
+                    stringResource(
+                        R.string.settings_edit_profile_summary,
+                        profile.nickname,
+                        profile.dailyCalorieTarget,
+                        goalLabel,
+                    )
+                } else {
+                    stringResource(R.string.settings_edit_profile_subtitle)
+                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

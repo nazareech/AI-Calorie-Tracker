@@ -43,6 +43,7 @@ import com.nazareech.nutrikey.android.ui.dashboard.DashboardScreen
 import com.nazareech.nutrikey.android.ui.friends.FriendsScreen
 import com.nazareech.nutrikey.android.ui.onboarding.OnboardingScreen
 import com.nazareech.nutrikey.android.ui.progress.ProgressScreen
+import com.nazareech.nutrikey.android.ui.settings.EditProfileScreen
 import com.nazareech.nutrikey.android.ui.settings.SettingsScreen
 import com.nazareech.nutrikey.android.ui.weekly.WeeklyReportScreen
 import com.nazareech.nutrikey.shared.domain.model.MealInputSource
@@ -57,6 +58,7 @@ object NutriKeyRoutes {
     const val PROGRESS = "progress"
     const val FRIENDS = "friends"
     const val SETTINGS = "settings"
+    const val EDIT_PROFILE = "edit_profile"
     const val WEEKLY_REPORT_PATTERN = "weekly_report?weekStart={weekStart}"
     const val ADD_MEAL_PATTERN = "add_meal?mode={mode}&date={date}"
 
@@ -236,7 +238,19 @@ private fun MainAppShell(
             }
 
             composable(NutriKeyRoutes.SETTINGS) {
-                SettingsScreen()
+                SettingsScreen(
+                    onOpenEditProfile = {
+                        navController.navigate(NutriKeyRoutes.EDIT_PROFILE) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+
+            composable(NutriKeyRoutes.EDIT_PROFILE) {
+                EditProfileScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                )
             }
 
             composable(

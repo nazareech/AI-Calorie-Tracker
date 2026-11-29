@@ -259,6 +259,12 @@
 
     <!-- Settings Screen -->
     <string name="settings_title">Ustawienia</string>
+    <string name="settings_edit_profile_title">Edytuj profil i cele</string>
+    <string name="settings_edit_profile_subtitle">Zaktualizuj parametry ciała, poziom aktywności i dzienne normy żywieniowe</string>
+    <string name="settings_edit_profile_summary">%1$s · %2$d kcal · %3$s</string>
+    <string name="edit_profile_title">Edytuj profil i cele</string>
+    <string name="edit_profile_save_button">Zapisz profil i cele</string>
+    <string name="edit_profile_history_note">Aktualizuje dzisiejsze i przyszłe cele dzienne. Historyczne cele z poprzednich dni pozostają bez zmian.</string>
     <string name="settings_section_ai">Dostawca AI (BYOK)</string>
     <string name="provider_openai">OpenAI</string>
     <string name="provider_gemini">Gemini</string>
