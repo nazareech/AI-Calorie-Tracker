@@ -9,6 +9,7 @@ import io.ktor.client.plugins.logging.EMPTY
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 
@@ -48,6 +49,19 @@ internal object HttpClientFactory {
             sanitizeHeader { header ->
                 SENSITIVE_HEADERS.any { sensitive -> sensitive.equals(header, ignoreCase = true) }
             }
+        }
+    }
+
+    fun createNostrWebSocketClient(
+        engine: HttpClientEngine = createPlatformHttpEngine(),
+    ): HttpClient = HttpClient(engine) {
+        install(WebSockets) {
+            pingIntervalMillis = 15_000L
+        }
+        install(HttpTimeout) {
+            connectTimeoutMillis = 8_000L
+            socketTimeoutMillis = 12_000L
+            requestTimeoutMillis = 12_000L
         }
     }
 }

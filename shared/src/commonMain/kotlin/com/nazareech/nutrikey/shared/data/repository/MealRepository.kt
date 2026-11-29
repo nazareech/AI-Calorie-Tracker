@@ -60,6 +60,14 @@ class MealRepository(
         mealDao.deleteMealById(id)
     }
 
+    suspend fun getLoggedDatesInRange(
+        startDate: String,
+        endDate: String,
+    ): Set<String> =
+        mealDao.getDailySummariesInRange(startDate, endDate)
+            .filter { it.mealCount > 0 }
+            .mapTo(mutableSetOf()) { it.date }
+
     private fun MealWithIngredients.toDomain(): MealEntry =
         MealEntry(
             id = meal.id,
