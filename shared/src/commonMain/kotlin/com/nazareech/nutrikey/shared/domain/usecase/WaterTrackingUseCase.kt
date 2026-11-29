@@ -4,6 +4,8 @@ import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
 import com.nazareech.nutrikey.shared.data.repository.WaterRepository
+import com.nazareech.nutrikey.shared.data.widget.NoOpTodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
 import com.nazareech.nutrikey.shared.domain.model.DailyWaterSummary
 import com.nazareech.nutrikey.shared.domain.model.WaterLogEntry
 import kotlinx.coroutines.CancellationException
@@ -16,6 +18,7 @@ class WaterTrackingUseCase(
     private val userProfileRepository: UserProfileRepository,
     private val dateTimeProvider: DateTimeProvider,
     private val idGenerator: IdGenerator,
+    private val widgetPublisher: TodayWidgetPublisher = NoOpTodayWidgetPublisher,
 ) {
     suspend fun addWater(
         amountMl: Int,
@@ -38,6 +41,9 @@ class WaterTrackingUseCase(
                 timestamp = dateTimeProvider.nowEpochMs(),
             )
             waterRepository.upsert(entry)
+            if (normalizedDate == dateTimeProvider.todayIsoDate()) {
+                widgetPublisher.publishTodaySnapshot()
+            }
             Result.success(entry)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
@@ -56,6 +62,7 @@ class WaterTrackingUseCase(
         }
         return try {
             waterRepository.deleteById(trimmed)
+            widgetPublisher.publishTodaySnapshot()
             Result.success(Unit)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
@@ -71,6 +78,9 @@ class WaterTrackingUseCase(
             val latest = waterRepository.getLatestForDate(normalizedDate)
                 ?: return Result.success(null)
             waterRepository.deleteById(latest.id)
+            if (normalizedDate == dateTimeProvider.todayIsoDate()) {
+                widgetPublisher.publishTodaySnapshot()
+            }
             Result.success(latest)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t

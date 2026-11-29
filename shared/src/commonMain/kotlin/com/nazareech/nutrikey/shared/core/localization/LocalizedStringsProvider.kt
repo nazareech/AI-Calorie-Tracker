@@ -53,8 +53,10 @@ class LocalizedStringsProvider {
             DomainMessageKey.WIDGET_CALORIES_OVER -> "Понад норму"
             DomainMessageKey.WIDGET_PROTEIN -> "Білки"
             DomainMessageKey.WIDGET_CARBS -> "Вуглеводи"
+            DomainMessageKey.WIDGET_FAT -> "Жири"
             DomainMessageKey.WIDGET_WATER -> "Вода"
             DomainMessageKey.WIDGET_ADD_WATER_250 -> "+250 мл"
+            DomainMessageKey.WIDGET_ADD_MEAL -> "+ Їжа"
         }
 
     private fun enString(key: DomainMessageKey): String =
@@ -99,8 +101,10 @@ class LocalizedStringsProvider {
             DomainMessageKey.WIDGET_CALORIES_OVER -> "Over target"
             DomainMessageKey.WIDGET_PROTEIN -> "Protein"
             DomainMessageKey.WIDGET_CARBS -> "Carbs"
+            DomainMessageKey.WIDGET_FAT -> "Fat"
             DomainMessageKey.WIDGET_WATER -> "Water"
             DomainMessageKey.WIDGET_ADD_WATER_250 -> "+250 ml"
+            DomainMessageKey.WIDGET_ADD_MEAL -> "+ Meal"
         }
 
     private fun plString(key: DomainMessageKey): String =
@@ -145,7 +149,9 @@ class LocalizedStringsProvider {
             DomainMessageKey.WIDGET_CALORIES_OVER -> "Ponad normę"
             DomainMessageKey.WIDGET_PROTEIN -> "Białko"
             DomainMessageKey.WIDGET_CARBS -> "Węglowodany"
+            DomainMessageKey.WIDGET_FAT -> "Tłuszcze"
             DomainMessageKey.WIDGET_WATER -> "Woda"
             DomainMessageKey.WIDGET_ADD_WATER_250 -> "+250 ml"
+            DomainMessageKey.WIDGET_ADD_MEAL -> "+ Posiłek"
         }
 }

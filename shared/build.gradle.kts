@@ -64,9 +64,11 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.koin.android)
+            implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.appcompat)
             implementation(libs.androidx.exifinterface)
             implementation(libs.androidx.health.connect.client)
+            implementation(libs.androidx.work.runtime.ktx)
             implementation(libs.tink.android)
         }
 

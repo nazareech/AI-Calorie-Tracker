@@ -17,6 +17,8 @@ enum class DomainMessageKey {
     WIDGET_CALORIES_OVER,
     WIDGET_PROTEIN,
     WIDGET_CARBS,
+    WIDGET_FAT,
     WIDGET_WATER,
     WIDGET_ADD_WATER_250,
+    WIDGET_ADD_MEAL,
 }

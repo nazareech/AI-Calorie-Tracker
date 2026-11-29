@@ -52,6 +52,26 @@ class UserProfileRepository(
         )
     }
 
+    suspend fun updateProgressAndNotificationSettings(
+        progressTrackingEnabled: Boolean,
+        weeklyReminderEnabled: Boolean,
+        weeklyReminderDayOfWeek: Int,
+        weeklyReminderTime: String,
+        weeklyReportPromptEnabled: Boolean,
+        weeklyReportPromptTime: String,
+        updatedAtEpochMs: Long,
+    ) {
+        userProfileDao.updateProgressAndNotificationSettings(
+            progressTrackingEnabled = progressTrackingEnabled,
+            weeklyReminderEnabled = weeklyReminderEnabled,
+            weeklyReminderDayOfWeek = weeklyReminderDayOfWeek,
+            weeklyReminderTime = weeklyReminderTime,
+            weeklyReportPromptEnabled = weeklyReportPromptEnabled,
+            weeklyReportPromptTime = weeklyReportPromptTime,
+            updatedAt = updatedAtEpochMs,
+        )
+    }
+
     private fun UserProfileEntity.toDomain(): UserProfile =
         UserProfile(
             nickname = nickname,

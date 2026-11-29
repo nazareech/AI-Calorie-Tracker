@@ -1,6 +1,8 @@
 package com.nazareech.nutrikey.shared.domain.chat
 
 import com.nazareech.nutrikey.shared.core.NutriKeyJson
+import com.nazareech.nutrikey.shared.core.notifications.NoOpProgressNotificationRescheduler
+import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.local.room.DatabaseTransactionRunner
@@ -8,6 +10,8 @@ import com.nazareech.nutrikey.shared.data.local.room.DirectDatabaseTransactionRu
 import com.nazareech.nutrikey.shared.data.remote.ai.AiToolCall
 import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
 import com.nazareech.nutrikey.shared.data.repository.WeightRepository
+import com.nazareech.nutrikey.shared.data.widget.NoOpTodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
 import com.nazareech.nutrikey.shared.domain.calculator.NutritionCalculator
 import com.nazareech.nutrikey.shared.domain.model.ChatToolActionType
 import com.nazareech.nutrikey.shared.domain.model.DailyTargets
@@ -44,6 +48,8 @@ class AiToolExecutor(
     private val idGenerator: IdGenerator,
     private val transactionRunner: DatabaseTransactionRunner = DirectDatabaseTransactionRunner,
     private val json: Json = NutriKeyJson,
+    private val widgetPublisher: TodayWidgetPublisher = NoOpTodayWidgetPublisher,
+    private val notificationRescheduler: ProgressNotificationRescheduler = NoOpProgressNotificationRescheduler,
 ) {
     suspend fun execute(
         toolCall: AiToolCall,
@@ -244,9 +250,9 @@ class AiToolExecutor(
 
     private suspend fun undoWeightLog(weightLogId: String): Result<Unit> =
         try {
-            transactionRunner.runInTransaction {
+            val didRevertProfile = transactionRunner.runInTransaction {
                 val target = weightRepository.getById(weightLogId)
-                    ?: return@runInTransaction Result.success(Unit)
+                    ?: return@runInTransaction false
                 val latestBeforeDelete = weightRepository.getLatest()
 
                 weightRepository.deleteById(weightLogId)
@@ -294,11 +300,17 @@ class AiToolExecutor(
                             profile = revertedProfile,
                             snapshot = todaySnapshot,
                         )
+                        return@runInTransaction true
                     }
                 }
 
-                Result.success(Unit)
+                false
             }
+            if (didRevertProfile) {
+                widgetPublisher.publishTodaySnapshot()
+            }
+            notificationRescheduler.reschedule()
+            Result.success(Unit)
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
             Result.failure(t)

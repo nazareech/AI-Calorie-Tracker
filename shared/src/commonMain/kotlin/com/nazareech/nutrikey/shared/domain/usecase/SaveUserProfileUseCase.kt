@@ -1,9 +1,13 @@
 package com.nazareech.nutrikey.shared.domain.usecase
 
 import com.nazareech.nutrikey.shared.core.localization.AppLanguageManager
+import com.nazareech.nutrikey.shared.core.notifications.NoOpProgressNotificationRescheduler
+import com.nazareech.nutrikey.shared.core.notifications.ProgressNotificationRescheduler
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.data.local.entity.UserProfileEntity
 import com.nazareech.nutrikey.shared.data.repository.UserProfileRepository
+import com.nazareech.nutrikey.shared.data.widget.NoOpTodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
 import com.nazareech.nutrikey.shared.domain.calculator.NutritionCalculator
 import com.nazareech.nutrikey.shared.domain.model.DailyTargets
 import com.nazareech.nutrikey.shared.domain.model.NutritionCalculationInput
@@ -22,6 +26,8 @@ class SaveUserProfileUseCase(
     private val nutritionCalculator: NutritionCalculator,
     private val languageManager: AppLanguageManager,
     private val dateTimeProvider: DateTimeProvider,
+    private val widgetPublisher: TodayWidgetPublisher = NoOpTodayWidgetPublisher,
+    private val notificationRescheduler: ProgressNotificationRescheduler = NoOpProgressNotificationRescheduler,
 ) {
     suspend operator fun invoke(input: SaveUserProfileInput): Result<SaveUserProfileResult> {
         val trimmedNickname = input.nickname.trim()
@@ -119,6 +125,9 @@ class SaveUserProfileUseCase(
                 profile = profile,
                 snapshot = todaySnapshot,
             )
+
+            widgetPublisher.publishTodaySnapshot()
+            notificationRescheduler.reschedule()
 
             Result.success(
                 SaveUserProfileResult(

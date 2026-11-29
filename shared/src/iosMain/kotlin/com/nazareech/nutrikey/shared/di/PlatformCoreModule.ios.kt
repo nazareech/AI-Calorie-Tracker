@@ -10,6 +10,10 @@ import com.nazareech.nutrikey.shared.core.media.ImageCompressor
 import com.nazareech.nutrikey.shared.core.media.IosImageCompressor
 import com.nazareech.nutrikey.shared.core.media.IosMealPhotoStorage
 import com.nazareech.nutrikey.shared.core.media.MealPhotoStorage
+import com.nazareech.nutrikey.shared.core.notifications.IosLocalNotificationScheduler
+import com.nazareech.nutrikey.shared.core.notifications.LocalNotificationScheduler
+import com.nazareech.nutrikey.shared.data.widget.IosWidgetBridge
+import com.nazareech.nutrikey.shared.data.widget.WidgetBridge
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -19,4 +23,6 @@ actual val platformCoreModule: Module = module {
     single<ImageCompressor> { IosImageCompressor() }
     single<MealPhotoStorage> { IosMealPhotoStorage() }
     single<ActivityTracker> { IosActivityTracker() }
+    single<WidgetBridge> { IosWidgetBridge(json = get()) }
+    single<LocalNotificationScheduler> { IosLocalNotificationScheduler(dateTimeProvider = get()) }
 }
