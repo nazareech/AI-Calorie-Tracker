@@ -1,10 +1,10 @@
 package com.nazareech.nutrikey.shared.core.crypto
 
 import com.google.crypto.tink.Aead
-import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
+import com.google.crypto.tink.aead.PredefinedAeadParameters
 import com.nazareech.nutrikey.shared.domain.model.AiProviderType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -37,7 +37,13 @@ class TinkAeadKeyStoreBoxTest {
     }
 
     private fun newAead(): Aead =
-        KeysetHandle.generateNew(KeyTemplates.get("AES256_GCM"))
+        KeysetHandle.newBuilder()
+            .addEntry(
+                KeysetHandle.generateEntryFromParameters(PredefinedAeadParameters.AES256_GCM)
+                    .withRandomId()
+                    .makePrimary(),
+            )
+            .build()
             .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
 
     @Test
