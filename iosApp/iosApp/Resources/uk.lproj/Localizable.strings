@@ -23,6 +23,7 @@
 "action_undo" = "Скасувати дію";
 "action_done" = "Готово";
 "action_back" = "Назад";
+"action_edit" = "Редагувати";
 "action_delete" = "Видалити";
 "action_ok" = "Гаразд";
 
@@ -124,7 +125,10 @@
 
 /* Add Meal */
 "add_meal_title" = "Додати їжу";
-"add_meal_edit_title" = "Редагувати страву";
+"add_meal_edit_title" = "Редагувати прийом їжі";
+"edit_meal_save_button" = "Зберегти зміни";
+"edit_meal_loading" = "Завантаження прийому їжі…";
+"edit_meal_not_found" = "Прийом їжі не знайдено або його вже видалено.";
 "add_meal_confirm_title" = "Підтвердження страви";
 "add_meal_saved" = "Страву збережено!";
 "add_meal_mode_label" = "Спосіб додавання";
@@ -178,8 +182,13 @@
 "meal_confirm_ai_confidence" = "Впевненість AI";
 "meal_confirm_type_and_portion" = "Прийом їжі та порція";
 "meal_confirm_portion_scale" = "Масштаб порції";
+"meal_confirm_portion_scale_format" = "Масштаб порції (%@x)";
+"meal_confirm_portion_add_half" = "+0.5";
+"meal_confirm_portion_add_one" = "+1 порція";
+"meal_confirm_total_weight_label" = "Загальна вага страви";
 "meal_confirm_nutrition_section" = "Поживна цінність";
 "meal_confirm_ingredients_section" = "Інгредієнти";
+"meal_confirm_ingredient_kcal_macros_format" = "%d %@ · Б %@ · Ж %@ · В %@";
 "meal_confirm_no_ingredients" = "Окремі інгредієнти не вказані. За потреби додайте нижче.";
 "meal_confirm_add_ingredient" = "Додати інгредієнт";
 "meal_confirm_save_button" = "Зберегти страву";

@@ -13,11 +13,18 @@ struct AddMealSheetRequest: Identifiable {
     let id = UUID()
     let mode: MealInputSource
     let selectedDate: String?
+    let editingMealId: String?
     let editingMeal: MealEntry?
 
-    init(mode: MealInputSource, selectedDate: String? = nil, editingMeal: MealEntry? = nil) {
+    init(
+        mode: MealInputSource,
+        selectedDate: String? = nil,
+        editingMealId: String? = nil,
+        editingMeal: MealEntry? = nil
+    ) {
         self.mode = mode
         self.selectedDate = selectedDate
+        self.editingMealId = editingMealId
         self.editingMeal = editingMeal
     }
 }
@@ -70,7 +77,7 @@ struct MainTabView: View {
                     addMealSheetRequest = AddMealSheetRequest(
                         mode: meal.inputSource,
                         selectedDate: meal.date,
-                        editingMeal: meal
+                        editingMealId: meal.id
                     )
                 },
                 onOpenWeeklyReport: {
@@ -145,6 +152,7 @@ struct MainTabView: View {
             AddMealView(
                 initialMode: request.mode,
                 initialDate: request.selectedDate,
+                editingMealId: request.editingMealId,
                 editingMeal: request.editingMeal
             )
             .environment(\.appLanguage, language)
