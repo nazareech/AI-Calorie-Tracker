@@ -14,16 +14,20 @@ struct MealConfirmationView: View {
     @State private var proteinText: String
     @State private var fatText: String
     @State private var carbsText: String
+    @State private var totalGramsText: String
+    @State private var ingredientGramsTexts: [String]
     @State private var previewImage: UIImage?
     @State private var ingredientEditorContext: IngredientEditorContext?
     @FocusState private var focusedField: Field?
 
-    private enum Field {
+    private enum Field: Hashable {
         case dishName
+        case totalGrams
         case calories
         case protein
         case fat
         case carbs
+        case ingredientGrams(Int)
     }
 
     private let portionMultipliers: [Double] = [0.5, 1.0, 1.5, 2.0]
@@ -41,10 +45,26 @@ struct MealConfirmationView: View {
         _proteinText = State(initialValue: NumberFormatting.grams(draft.proteinGrams))
         _fatText = State(initialValue: NumberFormatting.grams(draft.fatGrams))
         _carbsText = State(initialValue: NumberFormatting.grams(draft.carbsGrams))
+        if let grams = host.state.totalGrams?.int32Value ?? draft.effectiveTotalGrams?.int32Value, grams > 0 {
+            _totalGramsText = State(initialValue: "\(grams)")
+        } else {
+            _totalGramsText = State(initialValue: "")
+        }
+        _ingredientGramsTexts = State(initialValue: draft.ingredients.map { "\($0.weightGrams)" })
     }
 
     private var state: AddMealUiState { host.state }
     private var currentDraft: MealDraft { host.state.draft ?? draft }
+
+    private var activeTotalGrams: Int32? {
+        if let grams = state.totalGrams?.int32Value, grams > 0 {
+            return grams
+        }
+        if let grams = currentDraft.effectiveTotalGrams?.int32Value, grams > 0 {
+            return grams
+        }
+        return nil
+    }
 
     private var mealTypeBinding: Binding<MealType> {
         Binding(
@@ -55,7 +75,19 @@ struct MealConfirmationView: View {
 
     private var draftTotalsSignature: String {
         let active = currentDraft
-        return "\(active.totalCalories)|\(active.proteinGrams)|\(active.fatGrams)|\(active.carbsGrams)|\(state.portionMultiplier)|\(active.ingredients.count)"
+        let gramsVal = activeTotalGrams ?? -1
+        let ingredientsSig = active.ingredients
+            .map { "\($0.name):\($0.weightGrams):\($0.calories):\($0.proteinGrams):\($0.fatGrams):\($0.carbsGrams)" }
+            .joined(separator: ",")
+        return "\(active.totalCalories)|\(active.proteinGrams)|\(active.fatGrams)|\(active.carbsGrams)|\(state.portionMultiplier)|\(gramsVal)|\(ingredientsSig)"
+    }
+
+    private var formattedMultiplier: String {
+        let value = state.portionMultiplier
+        if abs(value * 10 - (value * 10).rounded()) < 0.05 {
+            return String(format: "%.1f", value)
+        }
+        return String(format: "%.2f", value)
     }
 
     private var dishNameBinding: Binding<String> {
@@ -74,6 +106,23 @@ struct MealConfirmationView: View {
                         carbsGrams: nil,
                         mealType: nil
                     )
+                }
+            }
+        )
+    }
+
+    private var totalGramsBinding: Binding<String> {
+        _ = totalGramsText
+        return Binding(
+            get: { totalGramsText },
+            set: { newValue in
+                guard newValue != totalGramsText else { return }
+                totalGramsText = newValue
+                let trimmed = newValue.trimmingCharacters(in: .whitespaces)
+                if let parsed = Int32(trimmed),
+                   parsed > 0,
+                   parsed != activeTotalGrams {
+                    host.viewModel.updateTotalGrams(newTotalGrams: parsed)
                 }
             }
         )
@@ -171,6 +220,53 @@ struct MealConfirmationView: View {
         )
     }
 
+    private func ingredientGramsBinding(for index: Int) -> Binding<String> {
+        let currentText: String = {
+            if index < ingredientGramsTexts.count {
+                return ingredientGramsTexts[index]
+            }
+            if index < currentDraft.ingredients.count {
+                return "\(currentDraft.ingredients[index].weightGrams)"
+            }
+            return ""
+        }()
+
+        return Binding(
+            get: {
+                if index < ingredientGramsTexts.count {
+                    return ingredientGramsTexts[index]
+                }
+                if index < currentDraft.ingredients.count {
+                    return "\(currentDraft.ingredients[index].weightGrams)"
+                }
+                return currentText
+            },
+            set: { newValue in
+                let existingText = index < ingredientGramsTexts.count
+                    ? ingredientGramsTexts[index]
+                    : currentText
+                guard newValue != existingText else { return }
+
+                let ingredients = currentDraft.ingredients
+                var updated = ingredientGramsTexts
+                if updated.count != ingredients.count {
+                    updated = ingredients.map { "\($0.weightGrams)" }
+                }
+                guard index < updated.count else { return }
+                updated[index] = newValue
+                ingredientGramsTexts = updated
+
+                let trimmed = newValue.trimmingCharacters(in: .whitespaces)
+                if let parsed = Int32(trimmed),
+                   parsed >= 0,
+                   index < ingredients.count,
+                   parsed != ingredients[index].weightGrams {
+                    host.viewModel.updateIngredientGrams(index: Int32(index), newGrams: parsed)
+                }
+            }
+        )
+    }
+
     var body: some View {
         Form {
             if let error = state.error {
@@ -240,9 +336,16 @@ struct MealConfirmationView: View {
                 .pickerStyle(.segmented)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(AppLocaleSupport.localizedString("meal_confirm_portion_scale", language: language))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Text(
+                        AppLocaleSupport.localizedFormat(
+                            "meal_confirm_portion_scale_format",
+                            language: language,
+                            formattedMultiplier
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
 
                     HStack(spacing: 8) {
                         ForEach(portionMultipliers, id: \.self) { multiplier in
@@ -266,8 +369,64 @@ struct MealConfirmationView: View {
                             .buttonStyle(.plain)
                         }
                     }
+
+                    let atMaxMultiplier = state.portionMultiplier >= AddMealViewModel.Companion.shared.MAX_PORTION_MULTIPLIER - 0.001
+                    HStack(spacing: 8) {
+                        Button {
+                            focusedField = nil
+                            KeyboardDismiss.dismiss()
+                            host.viewModel.addPortion(delta: 0.5)
+                        } label: {
+                            Text(AppLocaleSupport.localizedString("meal_confirm_portion_add_half", language: language))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(atMaxMultiplier ? Color.secondary : Color.accentColor)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(
+                                    Color.accentColor.opacity(atMaxMultiplier ? 0.06 : 0.14),
+                                    in: RoundedRectangle(cornerRadius: 8)
+                                )
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(atMaxMultiplier)
+
+                        Button {
+                            focusedField = nil
+                            KeyboardDismiss.dismiss()
+                            host.viewModel.addPortion(delta: 1.0)
+                        } label: {
+                            Text(AppLocaleSupport.localizedString("meal_confirm_portion_add_one", language: language))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(atMaxMultiplier ? Color.secondary : Color.accentColor)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(
+                                    Color.accentColor.opacity(atMaxMultiplier ? 0.06 : 0.14),
+                                    in: RoundedRectangle(cornerRadius: 8)
+                                )
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(atMaxMultiplier)
+                    }
                 }
                 .padding(.vertical, 2)
+
+                if activeTotalGrams != nil {
+                    HStack {
+                        Text(AppLocaleSupport.localizedString("meal_confirm_total_weight_label", language: language))
+                        Spacer()
+                        TextField("0", text: totalGramsBinding)
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 80)
+                            .monospacedDigit()
+                            .focused($focusedField, equals: .totalGrams)
+                        Text(AppLocaleSupport.localizedString("unit_g", language: language))
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             Section(header: Text(AppLocaleSupport.localizedString("meal_confirm_nutrition_section", language: language))) {
@@ -333,21 +492,26 @@ struct MealConfirmationView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(Array(currentDraft.ingredients.enumerated()), id: \.offset) { index, ingredient in
-                        Button {
-                            ingredientEditorContext = IngredientEditorContext(
-                                index: index,
-                                existing: ingredient
-                            )
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 10) {
+                            Button {
+                                focusedField = nil
+                                KeyboardDismiss.dismiss()
+                                ingredientEditorContext = IngredientEditorContext(
+                                    index: index,
+                                    existing: ingredient
+                                )
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
                                     Text(ingredient.name)
                                         .font(.subheadline.weight(.medium))
                                         .foregroundStyle(.primary)
+                                        .lineLimit(2)
                                     Text(
                                         AppLocaleSupport.localizedFormat(
-                                            "meal_macros_inline_format",
+                                            "meal_confirm_ingredient_kcal_macros_format",
                                             language: language,
+                                            Int(ingredient.calories),
+                                            AppLocaleSupport.localizedString("unit_kcal", language: language),
                                             NumberFormatting.grams(ingredient.proteinGrams),
                                             NumberFormatting.grams(ingredient.fatGrams),
                                             NumberFormatting.grams(ingredient.carbsGrams)
@@ -355,23 +519,53 @@ struct MealConfirmationView: View {
                                     )
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
+                                    .monospacedDigit()
                                 }
-                                Spacer()
-                                VStack(alignment: .trailing, spacing: 2) {
-                                    Text("\(ingredient.calories) \(AppLocaleSupport.localizedString("unit_kcal", language: language))")
-                                        .font(.subheadline.bold())
-                                        .foregroundStyle(Color.accentColor)
-                                        .monospacedDigit()
-                                    Text("\(ingredient.weightGrams) \(AppLocaleSupport.localizedString("unit_g", language: language))")
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                        .monospacedDigit()
-                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+
+                            HStack(spacing: 4) {
+                                TextField("0", text: ingredientGramsBinding(for: index))
+                                    .keyboardType(.numberPad)
+                                    .multilineTextAlignment(.trailing)
+                                    .font(.subheadline.weight(.semibold))
+                                    .monospacedDigit()
+                                    .frame(width: 54)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 5)
+                                    .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
+                                    .focused($focusedField, equals: .ingredientGrams(index))
+
+                                Text(AppLocaleSupport.localizedString("unit_g", language: language))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+
+                            Button {
+                                focusedField = nil
+                                KeyboardDismiss.dismiss()
+                                ingredientEditorContext = IngredientEditorContext(
+                                    index: index,
+                                    existing: ingredient
+                                )
+                            } label: {
+                                Image(systemName: "pencil")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 28, height: 28)
+                                    .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 7))
+                                    .contentShape(RoundedRectangle(cornerRadius: 7))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(AppLocaleSupport.localizedString("ingredient_edit_title", language: language))
                         }
-                        .buttonStyle(.plain)
+                        .padding(.vertical, 2)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
+                                focusedField = nil
+                                KeyboardDismiss.dismiss()
                                 host.viewModel.removeIngredient(index: Int32(index))
                             } label: {
                                 Label(
@@ -384,6 +578,8 @@ struct MealConfirmationView: View {
                 }
 
                 Button {
+                    focusedField = nil
+                    KeyboardDismiss.dismiss()
                     ingredientEditorContext = IngredientEditorContext(index: nil, existing: nil)
                 } label: {
                     Label(
@@ -395,6 +591,8 @@ struct MealConfirmationView: View {
 
             Section {
                 Button {
+                    focusedField = nil
+                    KeyboardDismiss.dismiss()
                     _ = host.viewModel.saveCurrentDraft()
                 } label: {
                     HStack {
@@ -403,8 +601,13 @@ struct MealConfirmationView: View {
                             ProgressView()
                                 .tint(.white)
                         } else {
-                            Text(AppLocaleSupport.localizedString("meal_confirm_save_button", language: language))
-                                .font(.headline)
+                            Text(
+                                AppLocaleSupport.localizedString(
+                                    state.isEditingExistingMeal ? "edit_meal_save_button" : "meal_confirm_save_button",
+                                    language: language
+                                )
+                            )
+                            .font(.headline)
                         }
                         Spacer()
                     }
@@ -421,6 +624,11 @@ struct MealConfirmationView: View {
         .keyboardDismissSupport()
         .onChange(of: draftTotalsSignature) { _ in
             syncFieldsFromDraft()
+        }
+        .onChange(of: focusedField) { newFocus in
+            if newFocus == nil {
+                restoreEmptyNumericFields()
+            }
         }
         .task(id: currentDraft.existingPhotoLocalPath ?? "bytes:\(currentDraft.compressedJpegBytes?.size ?? 0)") {
             loadPreviewImage()
@@ -443,6 +651,13 @@ struct MealConfirmationView: View {
         if focusedField != .dishName {
             dishNameText = active.dishName
         }
+        if focusedField != .totalGrams {
+            if let grams = activeTotalGrams, grams > 0 {
+                totalGramsText = "\(grams)"
+            } else {
+                totalGramsText = ""
+            }
+        }
         if focusedField != .calories {
             caloriesText = "\(active.totalCalories)"
         }
@@ -454,6 +669,50 @@ struct MealConfirmationView: View {
         }
         if focusedField != .carbs {
             carbsText = NumberFormatting.grams(active.carbsGrams)
+        }
+
+        let activeIngredients = active.ingredients
+        var syncedGrams = ingredientGramsTexts
+        if syncedGrams.count != activeIngredients.count {
+            syncedGrams = activeIngredients.map { "\($0.weightGrams)" }
+        } else {
+            for index in activeIngredients.indices {
+                if focusedField != .ingredientGrams(index) {
+                    syncedGrams[index] = "\(activeIngredients[index].weightGrams)"
+                }
+            }
+        }
+        ingredientGramsTexts = syncedGrams
+    }
+
+    private func restoreEmptyNumericFields() {
+        let active = currentDraft
+        if let grams = activeTotalGrams, grams > 0 {
+            let parsed = Int32(totalGramsText.trimmingCharacters(in: .whitespaces))
+            if parsed == nil || (parsed ?? 0) <= 0 {
+                totalGramsText = "\(grams)"
+            }
+        }
+        if Int32(caloriesText.trimmingCharacters(in: .whitespaces)) == nil {
+            caloriesText = "\(active.totalCalories)"
+        }
+        if NumberFormatting.parseDecimal(proteinText) == nil {
+            proteinText = NumberFormatting.grams(active.proteinGrams)
+        }
+        if NumberFormatting.parseDecimal(fatText) == nil {
+            fatText = NumberFormatting.grams(active.fatGrams)
+        }
+        if NumberFormatting.parseDecimal(carbsText) == nil {
+            carbsText = NumberFormatting.grams(active.carbsGrams)
+        }
+        if ingredientGramsTexts.count == active.ingredients.count {
+            var restored = ingredientGramsTexts
+            for index in active.ingredients.indices {
+                if Int32(restored[index].trimmingCharacters(in: .whitespaces)) == nil {
+                    restored[index] = "\(active.ingredients[index].weightGrams)"
+                }
+            }
+            ingredientGramsTexts = restored
         }
     }
 
