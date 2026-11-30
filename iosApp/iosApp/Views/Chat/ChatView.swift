@@ -57,6 +57,7 @@ struct ChatView: View {
                 composerBar
             }
             .background(Color(.systemGroupedBackground))
+            .keyboardDismissSupport()
             .navigationTitle(AppLocaleSupport.localizedString("tab_assistant", language: language))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -176,8 +177,10 @@ struct ChatView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 12)
             }
+            .scrollDismissesKeyboard(.interactively)
             .onTapGesture {
                 isInputFocused = false
+                KeyboardDismiss.dismiss()
             }
             .onChange(of: state.messages.last?.id) { lastId in
                 scrollToBottom(proxy: proxy, targetId: state.isSending ? "chat_thinking_indicator" : lastId)
