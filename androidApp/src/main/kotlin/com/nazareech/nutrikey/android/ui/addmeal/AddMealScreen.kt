@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -77,6 +79,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -107,6 +110,7 @@ import kotlin.math.roundToInt
 fun AddMealScreen(
     initialMode: MealInputSource,
     initialDate: String?,
+    editMealId: String? = null,
     onNavigateBack: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -120,9 +124,11 @@ fun AddMealScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     var hasInitialized by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(initialMode, initialDate) {
+    LaunchedEffect(initialMode, initialDate, editMealId) {
         if (!hasInitialized) {
-            if (!initialDate.isNullOrBlank()) {
+            if (!editMealId.isNullOrBlank()) {
+                viewModel.openForEdit(editMealId)
+            } else if (!initialDate.isNullOrBlank()) {
                 viewModel.resetForMode(initialMode, initialDate)
             } else {
                 viewModel.resetForMode(initialMode)
@@ -222,6 +228,8 @@ fun AddMealScreen(
         }
     }
 
+    val isEditFlow = state.isEditingExistingMeal || !editMealId.isNullOrBlank()
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = MaterialTheme.colorScheme.background,
@@ -229,18 +237,19 @@ fun AddMealScreen(
             TopAppBar(
                 windowInsets = WindowInsets(0, 0, 0, 0),
                 title = {
-                    Text(
-                        text = if (state.step == AddMealStep.CONFIRMATION) {
-                            stringResource(R.string.add_meal_confirm_title)
-                        } else {
-                            stringResource(R.string.add_meal_title)
-                        },
-                    )
+                    val titleRes = when {
+                        isEditFlow -> R.string.edit_meal_title
+                        state.step == AddMealStep.CONFIRMATION -> R.string.add_meal_confirm_title
+                        else -> R.string.add_meal_title
+                    }
+                    Text(text = stringResource(titleRes))
                 },
                 navigationIcon = {
                     IconButton(
                         onClick = {
-                            if (state.step == AddMealStep.CONFIRMATION) {
+                            if (isEditFlow) {
+                                onNavigateBack()
+                            } else if (state.step == AddMealStep.CONFIRMATION) {
                                 viewModel.backToInput()
                             } else {
                                 onNavigateBack()
@@ -256,8 +265,43 @@ fun AddMealScreen(
             )
         },
     ) { innerPadding ->
-        when (state.step) {
-            AddMealStep.INPUT -> {
+        when {
+            isEditFlow && (state.isLoadingExistingMeal || (!hasInitialized && state.draft == null)) -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+
+            isEditFlow && state.draft == null && state.step != AddMealStep.SAVED -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.edit_meal_not_found),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedButton(onClick = onNavigateBack) {
+                            Text(stringResource(R.string.action_back))
+                        }
+                    }
+                }
+            }
+
+            state.step == AddMealStep.INPUT && !isEditFlow -> {
                 AddMealInputStep(
                     state = state,
                     selectedPhotoBytes = selectedPhotoBytes,
@@ -318,20 +362,25 @@ fun AddMealScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding)
                         .imePadding(),
                 )
             }
 
-            AddMealStep.CONFIRMATION -> {
+            state.step == AddMealStep.CONFIRMATION -> {
                 val draft = state.draft
                 if (draft != null) {
                     AddMealConfirmationStep(
                         draft = draft,
+                        isEditingExistingMeal = isEditFlow,
                         portionMultiplier = state.portionMultiplier,
+                        totalGrams = state.totalGrams,
                         isSaving = state.isSaving,
                         error = state.error,
                         onSelectMealType = viewModel::selectMealType,
                         onPortionMultiplierChange = viewModel::applyPortionMultiplier,
+                        onAddPortion = viewModel::addPortion,
+                        onTotalGramsChange = viewModel::updateTotalGrams,
                         onUpdateFields = { name, kcal, p, f, c ->
                             viewModel.updateDraftFields(
                                 dishName = name,
@@ -342,17 +391,20 @@ fun AddMealScreen(
                             )
                         },
                         onAddIngredient = viewModel::addIngredient,
+                        onUpdateIngredient = viewModel::updateIngredient,
+                        onUpdateIngredientGrams = viewModel::updateIngredientGrams,
                         onRemoveIngredient = viewModel::removeIngredient,
                         onSaveClick = { viewModel.saveCurrentDraft() },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
                             .imePadding(),
                     )
                 }
             }
 
-            AddMealStep.SAVED -> {
+            else -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -1131,13 +1183,19 @@ private fun InputErrorBanner(
 @Composable
 private fun AddMealConfirmationStep(
     draft: MealDraft,
+    isEditingExistingMeal: Boolean,
     portionMultiplier: Double,
+    totalGrams: Int?,
     isSaving: Boolean,
     error: PresentationAiError?,
     onSelectMealType: (MealType) -> Unit,
     onPortionMultiplierChange: (Double) -> Unit,
+    onAddPortion: (Double) -> Unit,
+    onTotalGramsChange: (Int) -> Unit,
     onUpdateFields: (String?, Int?, Double?, Double?, Double?) -> Unit,
     onAddIngredient: (MealIngredientDraft) -> Unit,
+    onUpdateIngredient: (Int, MealIngredientDraft) -> Unit,
+    onUpdateIngredientGrams: (Int, Int) -> Unit,
     onRemoveIngredient: (Int) -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1148,6 +1206,7 @@ private fun AddMealConfirmationStep(
     var fatText by remember { mutableStateOf(formatMacroValue(draft.fatGrams)) }
     var carbsText by remember { mutableStateOf(formatMacroValue(draft.carbsGrams)) }
     var showAddIngredientDialog by rememberSaveable { mutableStateOf(false) }
+    var editingIngredientIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(draft.dishName) {
         if (dishNameText != draft.dishName) dishNameText = draft.dishName
@@ -1185,13 +1244,30 @@ private fun AddMealConfirmationStep(
     val displayPhoto = draftPhotoFromBytes ?: persistedPhoto
 
     if (showAddIngredientDialog) {
-        AddIngredientDialog(
+        IngredientEditorDialog(
+            existing = null,
             onDismiss = { showAddIngredientDialog = false },
             onConfirm = { ingredient ->
                 onAddIngredient(ingredient)
                 showAddIngredientDialog = false
             },
         )
+    }
+
+    editingIngredientIndex?.let { targetIndex ->
+        val existingIngredient = draft.ingredients.getOrNull(targetIndex)
+        if (existingIngredient != null) {
+            IngredientEditorDialog(
+                existing = existingIngredient,
+                onDismiss = { editingIngredientIndex = null },
+                onConfirm = { updated ->
+                    onUpdateIngredient(targetIndex, updated)
+                    editingIngredientIndex = null
+                },
+            )
+        } else {
+            editingIngredientIndex = null
+        }
     }
 
     LazyColumn(
@@ -1256,7 +1332,10 @@ private fun AddMealConfirmationStep(
         item(key = "portion_scaling") {
             PortionScalingCard(
                 multiplier = portionMultiplier,
+                totalGrams = totalGrams,
                 onMultiplierChange = onPortionMultiplierChange,
+                onAddPortion = onAddPortion,
+                onTotalGramsChange = onTotalGramsChange,
             )
         }
 
@@ -1369,10 +1448,12 @@ private fun AddMealConfirmationStep(
 
         itemsIndexed(
             items = draft.ingredients,
-            key = { index, item -> "${item.name}_$index" },
+            key = { index, item -> item.id ?: "ingredient_$index" },
         ) { index, ingredient ->
             IngredientRowCard(
                 ingredient = ingredient,
+                onGramsChange = { newGrams -> onUpdateIngredientGrams(index, newGrams) },
+                onEditClick = { editingIngredientIndex = index },
                 onRemove = { onRemoveIngredient(index) },
             )
         }
@@ -1411,7 +1492,13 @@ private fun AddMealConfirmationStep(
                     )
                 } else {
                     Text(
-                        text = stringResource(R.string.add_meal_save_button),
+                        text = stringResource(
+                            if (isEditingExistingMeal) {
+                                R.string.edit_meal_save_button
+                            } else {
+                                R.string.add_meal_save_button
+                            },
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
@@ -1423,7 +1510,10 @@ private fun AddMealConfirmationStep(
 @Composable
 private fun PortionScalingCard(
     multiplier: Double,
+    totalGrams: Int?,
     onMultiplierChange: (Double) -> Unit,
+    onAddPortion: (Double) -> Unit,
+    onTotalGramsChange: (Int) -> Unit,
 ) {
     val presets = listOf(0.5, 1.0, 1.5, 2.0)
     val formattedMultiplier = String.format(Locale.US, "%.2f", multiplier)
@@ -1446,7 +1536,9 @@ private fun PortionScalingCard(
                 style = MaterialTheme.typography.titleMedium,
             )
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 presets.forEach { preset ->
@@ -1454,6 +1546,35 @@ private fun PortionScalingCard(
                         selected = kotlin.math.abs(multiplier - preset) < 0.01,
                         onClick = { onMultiplierChange(preset) },
                         label = { Text("${formatMacroValue(preset)}x") },
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                FilledTonalButton(
+                    onClick = { onAddPortion(0.5) },
+                    enabled = multiplier < AddMealViewModel.MAX_PORTION_MULTIPLIER,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_meal_portion_add_half),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                FilledTonalButton(
+                    onClick = { onAddPortion(1.0) },
+                    enabled = multiplier < AddMealViewModel.MAX_PORTION_MULTIPLIER,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_meal_portion_add_one),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1466,6 +1587,28 @@ private fun PortionScalingCard(
                 valueRange = 0.25f..3.0f,
                 steps = 10,
             )
+
+            if (totalGrams != null) {
+                var totalWeightText by remember { mutableStateOf(totalGrams.toString()) }
+                LaunchedEffect(totalGrams) {
+                    if (totalWeightText.toIntOrNull() != totalGrams) {
+                        totalWeightText = totalGrams.toString()
+                    }
+                }
+                OutlinedTextField(
+                    value = totalWeightText,
+                    onValueChange = { raw ->
+                        val cleaned = raw.filter { it.isDigit() }.take(5)
+                        totalWeightText = cleaned
+                        cleaned.toIntOrNull()?.takeIf { it > 0 }?.let(onTotalGramsChange)
+                    },
+                    label = { Text(stringResource(R.string.add_meal_total_weight_label)) },
+                    suffix = { Text(stringResource(R.string.unit_g)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
@@ -1473,10 +1616,21 @@ private fun PortionScalingCard(
 @Composable
 private fun IngredientRowCard(
     ingredient: MealIngredientDraft,
+    onGramsChange: (Int) -> Unit,
+    onEditClick: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val unitG = stringResource(R.string.unit_g)
     val unitKcal = stringResource(R.string.unit_kcal)
+    var gramsText by remember { mutableStateOf(ingredient.weightGrams.toString()) }
+
+    LaunchedEffect(ingredient.weightGrams) {
+        val isClearedZero = gramsText.isEmpty() && ingredient.weightGrams == 0
+        if (!isClearedZero && gramsText.toIntOrNull() != ingredient.weightGrams) {
+            gramsText = ingredient.weightGrams.toString()
+        }
+    }
+
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(14.dp),
@@ -1486,9 +1640,9 @@ private fun IngredientRowCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(
                     modifier = Modifier.weight(1f),
@@ -1497,18 +1651,56 @@ private fun IngredientRowCard(
                     Text(
                         text = ingredient.name,
                         style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "${ingredient.weightGrams} $unitG · ${ingredient.calories} $unitKcal",
+                        text = stringResource(
+                            R.string.add_meal_ingredient_macros,
+                            ingredient.calories,
+                            unitKcal,
+                            formatMacroValue(ingredient.proteinGrams),
+                            formatMacroValue(ingredient.fatGrams),
+                            formatMacroValue(ingredient.carbsGrams),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                IconButton(onClick = onRemove) {
+                OutlinedTextField(
+                    value = gramsText,
+                    onValueChange = { raw ->
+                        val cleaned = raw.filter { it.isDigit() }.take(4)
+                        gramsText = cleaned
+                        onGramsChange(cleaned.toIntOrNull() ?: 0)
+                    },
+                    suffix = { Text(unitG) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.width(88.dp),
+                )
+                IconButton(
+                    onClick = onEditClick,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(R.string.action_edit),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.size(36.dp),
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
                         contentDescription = stringResource(R.string.action_delete),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
@@ -1518,24 +1710,47 @@ private fun IngredientRowCard(
 }
 
 @Composable
-private fun AddIngredientDialog(
+private fun IngredientEditorDialog(
+    existing: MealIngredientDraft?,
     onDismiss: () -> Unit,
     onConfirm: (MealIngredientDraft) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var weightText by rememberSaveable { mutableStateOf("100") }
-    var kcalText by rememberSaveable { mutableStateOf("") }
-    var proteinText by rememberSaveable { mutableStateOf("0") }
-    var fatText by rememberSaveable { mutableStateOf("0") }
-    var carbsText by rememberSaveable { mutableStateOf("0") }
+    var name by rememberSaveable(existing?.id, existing?.name) {
+        mutableStateOf(existing?.name.orEmpty())
+    }
+    var weightText by rememberSaveable(existing?.id, existing?.weightGrams) {
+        mutableStateOf(existing?.weightGrams?.toString() ?: "100")
+    }
+    var kcalText by rememberSaveable(existing?.id, existing?.calories) {
+        mutableStateOf(existing?.calories?.toString().orEmpty())
+    }
+    var proteinText by rememberSaveable(existing?.id, existing?.proteinGrams) {
+        mutableStateOf(existing?.let { formatMacroValue(it.proteinGrams) } ?: "0")
+    }
+    var fatText by rememberSaveable(existing?.id, existing?.fatGrams) {
+        mutableStateOf(existing?.let { formatMacroValue(it.fatGrams) } ?: "0")
+    }
+    var carbsText by rememberSaveable(existing?.id, existing?.carbsGrams) {
+        mutableStateOf(existing?.let { formatMacroValue(it.carbsGrams) } ?: "0")
+    }
 
-    val canAdd = name.trim().isNotEmpty() &&
+    val canSave = name.trim().isNotEmpty() &&
         (weightText.toIntOrNull() ?: 0) >= 0 &&
         kcalText.toIntOrNull() != null
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_meal_add_ingredient)) },
+        title = {
+            Text(
+                stringResource(
+                    if (existing != null) {
+                        R.string.add_meal_edit_ingredient
+                    } else {
+                        R.string.add_meal_add_ingredient
+                    },
+                ),
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -1593,10 +1808,11 @@ private fun AddIngredientDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = canAdd,
+                enabled = canSave,
                 onClick = {
                     onConfirm(
                         MealIngredientDraft(
+                            id = existing?.id,
                             name = name.trim(),
                             weightGrams = (weightText.toIntOrNull() ?: 0).coerceAtLeast(0),
                             calories = (kcalText.toIntOrNull() ?: 0).coerceAtLeast(0),

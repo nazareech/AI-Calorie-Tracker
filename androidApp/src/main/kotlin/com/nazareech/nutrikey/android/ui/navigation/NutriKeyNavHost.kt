@@ -1,5 +1,6 @@
 package com.nazareech.nutrikey.android.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,13 +62,16 @@ object NutriKeyRoutes {
     const val SETTINGS = "settings"
     const val EDIT_PROFILE = "edit_profile"
     const val WEEKLY_REPORT_PATTERN = "weekly_report?weekStart={weekStart}"
-    const val ADD_MEAL_PATTERN = "add_meal?mode={mode}&date={date}"
+    const val ADD_MEAL_PATTERN = "add_meal?mode={mode}&date={date}&editMealId={editMealId}"
 
     fun weeklyReport(weekStartDate: String? = null): String =
         "weekly_report?weekStart=${weekStartDate.orEmpty()}"
 
     fun addMeal(mode: MealInputSource, date: String = ""): String =
-        "add_meal?mode=${mode.name}&date=$date"
+        "add_meal?mode=${mode.name}&date=$date&editMealId="
+
+    fun editMeal(mealId: String): String =
+        "add_meal?mode=${MealInputSource.MANUAL.name}&date=&editMealId=${Uri.encode(mealId)}"
 }
 
 private enum class MainTab(
@@ -209,6 +213,9 @@ private fun MainAppShell(
                     onOpenAddMeal = { mode, date ->
                         navController.navigate(NutriKeyRoutes.addMeal(mode, date))
                     },
+                    onEditMeal = { mealId ->
+                        navController.navigate(NutriKeyRoutes.editMeal(mealId))
+                    },
                     onOpenWeeklyReport = {
                         navController.navigate(NutriKeyRoutes.weeklyReport())
                     },
@@ -283,14 +290,20 @@ private fun MainAppShell(
                         type = NavType.StringType
                         defaultValue = ""
                     },
+                    navArgument("editMealId") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
                 ),
             ) { entry ->
                 val rawMode = entry.arguments?.getString("mode").orEmpty()
                 val rawDate = entry.arguments?.getString("date").orEmpty()
+                val rawEditMealId = entry.arguments?.getString("editMealId").orEmpty()
                 val initialMode = MealInputSource.fromStorage(rawMode)
                 AddMealScreen(
                     initialMode = initialMode,
                     initialDate = rawDate.takeIf { it.isNotBlank() },
+                    editMealId = rawEditMealId.takeIf { it.isNotBlank() },
                     onNavigateBack = { navController.popBackStack() },
                     onOpenSettings = { navigateToTopLevelTab(NutriKeyRoutes.SETTINGS) },
                 )

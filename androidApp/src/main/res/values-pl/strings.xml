@@ -20,6 +20,7 @@
     <string name="action_cancel">Anuluj</string>
     <string name="action_retry">Ponów</string>
     <string name="action_undo">Cofnij</string>
+    <string name="action_edit">Edytuj</string>
     <string name="action_delete">Usuń</string>
     <string name="action_back">Wstecz</string>
     <string name="action_open_settings">Ustawienia</string>
@@ -109,6 +110,9 @@
     <!-- Add Meal Screen -->
     <string name="add_meal_title">Dodaj posiłek</string>
     <string name="add_meal_confirm_title">Potwierdź posiłek</string>
+    <string name="edit_meal_title">Edytuj posiłek</string>
+    <string name="edit_meal_save_button">Zapisz zmiany</string>
+    <string name="edit_meal_not_found">Nie znaleziono posiłku lub został już usunięty.</string>
     <string name="add_meal_mode_photo">Zdjęcie (AI)</string>
     <string name="add_meal_mode_text">Tekst (AI)</string>
     <string name="add_meal_mode_barcode">Kod kreskowy</string>
@@ -146,8 +150,13 @@
     <string name="add_meal_fat_label">Tłuszcze (g)</string>
     <string name="add_meal_carbs_label">Węglowodany (g)</string>
     <string name="add_meal_portion_scale_title">Wielkość porcji (%1$sx)</string>
+    <string name="add_meal_portion_add_half">+0.5</string>
+    <string name="add_meal_portion_add_one">+1 porcja</string>
+    <string name="add_meal_total_weight_label">Łączna waga dania (g)</string>
     <string name="add_meal_ingredients_title">Składniki</string>
     <string name="add_meal_add_ingredient">Dodaj składnik</string>
+    <string name="add_meal_edit_ingredient">Edytuj składnik</string>
+    <string name="add_meal_ingredient_macros">%1$d %2$s · B %3$s · T %4$s · W %5$s</string>
     <string name="add_meal_ingredient_name">Składnik</string>
     <string name="add_meal_ingredient_weight">Waga (g)</string>
     <string name="add_meal_ai_confidence">Pewność AI: %1$d%%</string>

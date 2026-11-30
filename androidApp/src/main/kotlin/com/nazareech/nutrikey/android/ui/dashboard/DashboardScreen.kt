@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.LocalDrink
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -109,6 +110,7 @@ import kotlin.math.roundToInt
 @Composable
 fun DashboardScreen(
     onOpenAddMeal: (MealInputSource, String) -> Unit,
+    onEditMeal: (String) -> Unit,
     onOpenWeeklyReport: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -347,6 +349,7 @@ fun DashboardScreen(
                 ) { meal ->
                     MealItemCard(
                         meal = meal,
+                        onEditClick = { onEditMeal(meal.id) },
                         onDeleteClick = { mealPendingDeletion = meal },
                     )
                 }
@@ -1003,12 +1006,14 @@ private fun EmptyMealsCard() {
 @Composable
 private fun MealItemCard(
     meal: MealEntry,
+    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
 ) {
     val semantic = NutriKeyThemeExtras.semanticColors
     val thumbnail = rememberMealPhotoBitmap(relativePath = meal.photoLocalPath)
 
     Card(
+        onClick = onEditClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -1097,12 +1102,21 @@ private fun MealItemCard(
                 }
             }
 
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = stringResource(R.string.action_delete),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onEditClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(R.string.action_edit),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

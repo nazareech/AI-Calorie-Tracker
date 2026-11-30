@@ -20,6 +20,7 @@
     <string name="action_cancel">Cancel</string>
     <string name="action_retry">Retry</string>
     <string name="action_undo">Undo</string>
+    <string name="action_edit">Edit</string>
     <string name="action_delete">Delete</string>
     <string name="action_back">Back</string>
     <string name="action_open_settings">Settings</string>
@@ -109,6 +110,9 @@
     <!-- Add Meal Screen -->
     <string name="add_meal_title">Add meal</string>
     <string name="add_meal_confirm_title">Confirm meal</string>
+    <string name="edit_meal_title">Edit meal</string>
+    <string name="edit_meal_save_button">Save changes</string>
+    <string name="edit_meal_not_found">Meal not found or was already deleted.</string>
     <string name="add_meal_mode_photo">Photo (AI)</string>
     <string name="add_meal_mode_text">Text (AI)</string>
     <string name="add_meal_mode_barcode">Barcode</string>
@@ -146,8 +150,13 @@
     <string name="add_meal_fat_label">Fat (g)</string>
     <string name="add_meal_carbs_label">Carbs (g)</string>
     <string name="add_meal_portion_scale_title">Portion size (%1$sx)</string>
+    <string name="add_meal_portion_add_half">+0.5</string>
+    <string name="add_meal_portion_add_one">+1 portion</string>
+    <string name="add_meal_total_weight_label">Total dish weight (g)</string>
     <string name="add_meal_ingredients_title">Ingredients</string>
     <string name="add_meal_add_ingredient">Add ingredient</string>
+    <string name="add_meal_edit_ingredient">Edit ingredient</string>
+    <string name="add_meal_ingredient_macros">%1$d %2$s · P %3$s · F %4$s · C %5$s</string>
     <string name="add_meal_ingredient_name">Ingredient</string>
     <string name="add_meal_ingredient_weight">Weight (g)</string>
     <string name="add_meal_ai_confidence">AI confidence: %1$d%%</string>
