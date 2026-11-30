@@ -141,6 +141,9 @@
 "add_meal_pick_gallery" = "Galeria";
 "add_meal_take_photo" = "Aparat";
 "add_meal_camera_unavailable_hint" = "Aparat jest niedostępny na tym urządzeniu (np. w symulatorze). Wybierz zdjęcie z galerii.";
+"camera_permission_denied_title" = "Wymagany dostęp do aparatu";
+"camera_permission_denied_message" = "Zezwól NutriKey na dostęp do aparatu w Ustawieniach iOS, aby robić zdjęcia posiłków oraz skanować kody kreskowe i QR.";
+"camera_permission_open_settings" = "Otwórz Ustawienia";
 "add_meal_photo_comment_label" = "Notatka dla AI (opcjonalnie)";
 "add_meal_photo_comment_placeholder" = "Np.: 200 g kaszy gryczanej, kurczak z grilla bez oleju, 1 łyżka sosu";
 "add_meal_analyze_photo_button" = "Analizuj zdjęcie";

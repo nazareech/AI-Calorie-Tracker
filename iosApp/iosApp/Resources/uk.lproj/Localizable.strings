@@ -141,6 +141,9 @@
 "add_meal_pick_gallery" = "Галерея";
 "add_meal_take_photo" = "Камера";
 "add_meal_camera_unavailable_hint" = "Камера недоступна на цьому пристрої (наприклад, у симуляторі). Оберіть фото з галереї.";
+"camera_permission_denied_title" = "Потрібен доступ до камери";
+"camera_permission_denied_message" = "Дозвольте NutriKey доступ до камери в Налаштуваннях iOS, щоб фотографувати страви та сканувати штрих-коди чи QR-коди.";
+"camera_permission_open_settings" = "Відкрити Налаштування";
 "add_meal_photo_comment_label" = "Коментар для AI (опціонально)";
 "add_meal_photo_comment_placeholder" = "Напр.: 200 г гречки, курка на грилі без олії, 1 ст. л. соусу";
 "add_meal_analyze_photo_button" = "Аналізувати фото";

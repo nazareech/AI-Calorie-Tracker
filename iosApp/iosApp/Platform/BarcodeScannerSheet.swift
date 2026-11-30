@@ -54,6 +54,10 @@ enum VisionScannerMode {
 }
 
 struct BarcodeScannerRepresentable: UIViewControllerRepresentable {
+    static var isScannerSupported: Bool {
+        DataScannerViewController.isSupported
+    }
+
     static var isScannerAvailable: Bool {
         DataScannerViewController.isSupported && DataScannerViewController.isAvailable
     }
@@ -83,11 +87,19 @@ struct BarcodeScannerRepresentable: UIViewControllerRepresentable {
             isHighlightingEnabled: true
         )
         scanner.delegate = context.coordinator
-        try? scanner.startScanning()
+        DispatchQueue.main.async {
+            if !scanner.isScanning {
+                try? scanner.startScanning()
+            }
+        }
         return scanner
     }
 
-    func updateUIViewController(_ uiViewController: DataScannerViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: DataScannerViewController, context: Context) {
+        if !uiViewController.isScanning && DataScannerViewController.isAvailable {
+            try? uiViewController.startScanning()
+        }
+    }
 
     static func dismantleUIViewController(_ uiViewController: DataScannerViewController, coordinator: Coordinator) {
         uiViewController.stopScanning()

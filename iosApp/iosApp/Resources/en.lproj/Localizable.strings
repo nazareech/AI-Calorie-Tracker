@@ -141,6 +141,9 @@
 "add_meal_pick_gallery" = "Gallery";
 "add_meal_take_photo" = "Camera";
 "add_meal_camera_unavailable_hint" = "Camera is unavailable on this device (e.g. Simulator). Use Gallery to choose a photo.";
+"camera_permission_denied_title" = "Camera Access Required";
+"camera_permission_denied_message" = "Allow NutriKey to access the camera in iOS Settings to photograph meals and scan barcodes or QR codes.";
+"camera_permission_open_settings" = "Open Settings";
 "add_meal_photo_comment_label" = "Optional Note for AI";
 "add_meal_photo_comment_placeholder" = "e.g., 200g buckwheat, grilled chicken without oil, 1 tbsp sauce";
 "add_meal_analyze_photo_button" = "Analyze Photo";
