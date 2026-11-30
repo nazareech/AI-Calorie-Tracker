@@ -203,6 +203,7 @@ struct SettingsView: View {
                 aboutAndDisclaimerSection
             }
             .navigationTitle(AppLocaleSupport.localizedString("tab_settings", language: language))
+            .keyboardDismissSupport()
             .onChange(of: backupExportTrigger) { _ in
                 if case .exportReady(let payload) = onEnum(of: state.backupState) {
                     exportDocument = JsonBackupDocument(jsonText: payload.jsonContent)
@@ -413,31 +414,50 @@ struct SettingsView: View {
             connectionStatusRow
 
             HStack(spacing: 10) {
+                let saveDisabled = state.isSavingProvider || state.draftModelId.trimmingCharacters(in: .whitespaces).isEmpty
+
                 Button {
+                    KeyboardDismiss.dismiss()
                     _ = host.viewModel.validateDraftConnection()
                 } label: {
                     Text(AppLocaleSupport.localizedString("settings_ai_test_connection", language: language))
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isTestingConnection ? Color.secondary : Color.accentColor)
                         .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(
+                            Color.accentColor.opacity(isTestingConnection ? 0.06 : 0.14),
+                            in: RoundedRectangle(cornerRadius: 8)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.plain)
                 .disabled(isTestingConnection)
 
                 Button {
+                    KeyboardDismiss.dismiss()
                     _ = host.viewModel.saveProviderSettings(activate: true)
                 } label: {
-                    if state.isSavingProvider {
-                        ProgressView()
-                            .tint(.white)
-                            .frame(maxWidth: .infinity)
-                    } else {
-                        Text(AppLocaleSupport.localizedString("settings_ai_save_activate", language: language))
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity)
+                    Group {
+                        if state.isSavingProvider {
+                            ProgressView()
+                                .tint(.white)
+                        } else {
+                            Text(AppLocaleSupport.localizedString("settings_ai_save_activate", language: language))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .background(
+                        saveDisabled ? Color.accentColor.opacity(0.45) : Color.accentColor,
+                        in: RoundedRectangle(cornerRadius: 8)
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(state.isSavingProvider || state.draftModelId.trimmingCharacters(in: .whitespaces).isEmpty)
+                .buttonStyle(.plain)
+                .disabled(saveDisabled)
             }
 
             if state.selectedProviderHasApiKey {
@@ -656,19 +676,35 @@ struct SettingsView: View {
             .pickerStyle(.segmented)
 
             HStack(spacing: 10) {
-                Button(AppLocaleSupport.localizedString("action_cancel", language: language)) {
+                Button {
+                    KeyboardDismiss.dismiss()
                     pendingImportRawJson = nil
                     host.viewModel.resetBackupState()
+                } label: {
+                    Text(AppLocaleSupport.localizedString("action_cancel", language: language))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.bordered)
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.plain)
 
-                Button(AppLocaleSupport.localizedString("settings_backup_confirm_import", language: language)) {
+                Button {
+                    KeyboardDismiss.dismiss()
                     _ = host.viewModel.importBackupJson(rawJson: rawJson, mode: selectedImportMode)
                     pendingImportRawJson = nil
+                } label: {
+                    Text(AppLocaleSupport.localizedString("settings_backup_confirm_import", language: language))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.plain)
             }
         }
         .padding(.vertical, 6)

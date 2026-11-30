@@ -113,14 +113,7 @@ struct OnboardingView: View {
             }
             .navigationTitle(AppLocaleSupport.localizedString("onboarding_title", language: language))
             .navigationBarTitleDisplayMode(.large)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button(AppLocaleSupport.localizedString("action_done", language: language)) {
-                        focusedField = nil
-                    }
-                }
-            }
+            .keyboardDismissSupport()
         }
         .environment(\.appLanguage, language)
         .environment(\.locale, AppLocaleSupport.locale(for: language))

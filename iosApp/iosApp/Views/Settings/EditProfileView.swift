@@ -103,14 +103,7 @@ struct EditProfileView: View {
         }
         .navigationTitle(AppLocaleSupport.localizedString("edit_profile_title", language: language))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button(AppLocaleSupport.localizedString("action_done", language: language)) {
-                    focusedField = nil
-                }
-            }
-        }
+        .keyboardDismissSupport()
         .onAppear {
             syncFieldsFromLoadedStateIfNeeded()
         }

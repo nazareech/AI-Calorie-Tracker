@@ -16,6 +16,15 @@ struct MealConfirmationView: View {
     @State private var carbsText: String
     @State private var previewImage: UIImage?
     @State private var ingredientEditorContext: IngredientEditorContext?
+    @FocusState private var focusedField: Field?
+
+    private enum Field {
+        case dishName
+        case calories
+        case protein
+        case fat
+        case carbs
+    }
 
     private let portionMultipliers: [Double] = [0.5, 1.0, 1.5, 2.0]
 
@@ -35,16 +44,131 @@ struct MealConfirmationView: View {
     }
 
     private var state: AddMealUiState { host.state }
+    private var currentDraft: MealDraft { host.state.draft ?? draft }
 
     private var mealTypeBinding: Binding<MealType> {
         Binding(
-            get: { draft.mealType },
+            get: { currentDraft.mealType },
             set: { host.viewModel.selectMealType(mealType: $0) }
         )
     }
 
     private var draftTotalsSignature: String {
-        "\(draft.totalCalories)|\(draft.proteinGrams)|\(draft.fatGrams)|\(draft.carbsGrams)|\(state.portionMultiplier)|\(draft.ingredients.count)"
+        let active = currentDraft
+        return "\(active.totalCalories)|\(active.proteinGrams)|\(active.fatGrams)|\(active.carbsGrams)|\(state.portionMultiplier)|\(active.ingredients.count)"
+    }
+
+    private var dishNameBinding: Binding<String> {
+        _ = dishNameText
+        return Binding(
+            get: { dishNameText },
+            set: { newName in
+                guard newName != dishNameText else { return }
+                dishNameText = newName
+                if newName != currentDraft.dishName {
+                    host.viewModel.updateDraftFields(
+                        dishName: newName,
+                        totalCalories: nil,
+                        proteinGrams: nil,
+                        fatGrams: nil,
+                        carbsGrams: nil,
+                        mealType: nil
+                    )
+                }
+            }
+        )
+    }
+
+    private var caloriesBinding: Binding<String> {
+        _ = caloriesText
+        return Binding(
+            get: { caloriesText },
+            set: { newValue in
+                guard newValue != caloriesText else { return }
+                caloriesText = newValue
+                if let parsed = Int32(newValue.trimmingCharacters(in: .whitespaces)),
+                   parsed >= 0,
+                   parsed != currentDraft.totalCalories {
+                    host.viewModel.updateDraftFields(
+                        dishName: nil,
+                        totalCalories: KotlinInt(value: parsed),
+                        proteinGrams: nil,
+                        fatGrams: nil,
+                        carbsGrams: nil,
+                        mealType: nil
+                    )
+                }
+            }
+        )
+    }
+
+    private var proteinBinding: Binding<String> {
+        _ = proteinText
+        return Binding(
+            get: { proteinText },
+            set: { newValue in
+                guard newValue != proteinText else { return }
+                proteinText = newValue
+                if let parsed = NumberFormatting.parseDecimal(newValue),
+                   parsed >= 0,
+                   abs(parsed - currentDraft.proteinGrams) > 0.01 {
+                    host.viewModel.updateDraftFields(
+                        dishName: nil,
+                        totalCalories: nil,
+                        proteinGrams: KotlinDouble(value: parsed),
+                        fatGrams: nil,
+                        carbsGrams: nil,
+                        mealType: nil
+                    )
+                }
+            }
+        )
+    }
+
+    private var fatBinding: Binding<String> {
+        _ = fatText
+        return Binding(
+            get: { fatText },
+            set: { newValue in
+                guard newValue != fatText else { return }
+                fatText = newValue
+                if let parsed = NumberFormatting.parseDecimal(newValue),
+                   parsed >= 0,
+                   abs(parsed - currentDraft.fatGrams) > 0.01 {
+                    host.viewModel.updateDraftFields(
+                        dishName: nil,
+                        totalCalories: nil,
+                        proteinGrams: nil,
+                        fatGrams: KotlinDouble(value: parsed),
+                        carbsGrams: nil,
+                        mealType: nil
+                    )
+                }
+            }
+        )
+    }
+
+    private var carbsBinding: Binding<String> {
+        _ = carbsText
+        return Binding(
+            get: { carbsText },
+            set: { newValue in
+                guard newValue != carbsText else { return }
+                carbsText = newValue
+                if let parsed = NumberFormatting.parseDecimal(newValue),
+                   parsed >= 0,
+                   abs(parsed - currentDraft.carbsGrams) > 0.01 {
+                    host.viewModel.updateDraftFields(
+                        dishName: nil,
+                        totalCalories: nil,
+                        proteinGrams: nil,
+                        fatGrams: nil,
+                        carbsGrams: KotlinDouble(value: parsed),
+                        mealType: nil
+                    )
+                }
+            }
+        )
     }
 
     var body: some View {
@@ -68,7 +192,7 @@ struct MealConfirmationView: View {
                 }
             }
 
-            if previewImage != nil || draft.aiNotes != nil || draft.confidenceScore != nil {
+            if previewImage != nil || currentDraft.aiNotes != nil || currentDraft.confidenceScore != nil {
                 Section {
                     if let previewImage {
                         Image(uiImage: previewImage)
@@ -80,7 +204,7 @@ struct MealConfirmationView: View {
                             .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
                     }
 
-                    if let confidence = draft.confidenceScore?.doubleValue {
+                    if let confidence = currentDraft.confidenceScore?.doubleValue {
                         HStack {
                             Label(
                                 AppLocaleSupport.localizedString("meal_confirm_ai_confidence", language: language),
@@ -96,7 +220,7 @@ struct MealConfirmationView: View {
                         }
                     }
 
-                    if let notes = draft.aiNotes, !notes.isEmpty {
+                    if let notes = currentDraft.aiNotes, !notes.isEmpty {
                         Text(notes)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -124,14 +248,22 @@ struct MealConfirmationView: View {
                         ForEach(portionMultipliers, id: \.self) { multiplier in
                             let isSelected = abs(state.portionMultiplier - multiplier) < 0.01
                             Button {
+                                focusedField = nil
+                                KeyboardDismiss.dismiss()
                                 host.viewModel.applyPortionMultiplier(multiplier: multiplier)
                             } label: {
                                 Text(String(format: "%.1fx", multiplier))
                                     .font(.caption.weight(.semibold))
+                                    .foregroundStyle(isSelected ? Color.white : Color.primary)
                                     .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                                    .background(
+                                        isSelected ? Color.accentColor : Color.secondary.opacity(0.14),
+                                        in: RoundedRectangle(cornerRadius: 8)
+                                    )
+                                    .contentShape(RoundedRectangle(cornerRadius: 8))
                             }
-                            .buttonStyle(.bordered)
-                            .tint(isSelected ? .accentColor : .secondary)
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -141,42 +273,18 @@ struct MealConfirmationView: View {
             Section(header: Text(AppLocaleSupport.localizedString("meal_confirm_nutrition_section", language: language))) {
                 TextField(
                     AppLocaleSupport.localizedString("meal_dish_name_placeholder", language: language),
-                    text: $dishNameText
+                    text: dishNameBinding
                 )
-                .onChange(of: dishNameText) { newName in
-                    if newName != draft.dishName {
-                        host.viewModel.updateDraftFields(
-                            dishName: newName,
-                            totalCalories: nil,
-                            proteinGrams: nil,
-                            fatGrams: nil,
-                            carbsGrams: nil,
-                            mealType: nil
-                        )
-                    }
-                }
+                .focused($focusedField, equals: .dishName)
 
                 HStack {
                     Text(AppLocaleSupport.localizedString("meal_calories_label", language: language))
                     Spacer()
-                    TextField("0", text: $caloriesText)
+                    TextField("0", text: caloriesBinding)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 80)
-                        .onChange(of: caloriesText) { newValue in
-                            if let parsed = Int32(newValue.trimmingCharacters(in: .whitespaces)),
-                               parsed >= 0,
-                               parsed != draft.totalCalories {
-                                host.viewModel.updateDraftFields(
-                                    dishName: nil,
-                                    totalCalories: KotlinInt(value: parsed),
-                                    proteinGrams: nil,
-                                    fatGrams: nil,
-                                    carbsGrams: nil,
-                                    mealType: nil
-                                )
-                            }
-                        }
+                        .focused($focusedField, equals: .calories)
                     Text(AppLocaleSupport.localizedString("unit_kcal", language: language))
                         .foregroundStyle(.secondary)
                 }
@@ -184,24 +292,11 @@ struct MealConfirmationView: View {
                 HStack {
                     Text(AppLocaleSupport.localizedString("macro_protein", language: language))
                     Spacer()
-                    TextField("0", text: $proteinText)
+                    TextField("0", text: proteinBinding)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 80)
-                        .onChange(of: proteinText) { newValue in
-                            if let parsed = NumberFormatting.parseDecimal(newValue),
-                               parsed >= 0,
-                               abs(parsed - draft.proteinGrams) > 0.01 {
-                                host.viewModel.updateDraftFields(
-                                    dishName: nil,
-                                    totalCalories: nil,
-                                    proteinGrams: KotlinDouble(value: parsed),
-                                    fatGrams: nil,
-                                    carbsGrams: nil,
-                                    mealType: nil
-                                )
-                            }
-                        }
+                        .focused($focusedField, equals: .protein)
                     Text(AppLocaleSupport.localizedString("unit_g", language: language))
                         .foregroundStyle(.secondary)
                 }
@@ -209,24 +304,11 @@ struct MealConfirmationView: View {
                 HStack {
                     Text(AppLocaleSupport.localizedString("macro_fat", language: language))
                     Spacer()
-                    TextField("0", text: $fatText)
+                    TextField("0", text: fatBinding)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 80)
-                        .onChange(of: fatText) { newValue in
-                            if let parsed = NumberFormatting.parseDecimal(newValue),
-                               parsed >= 0,
-                               abs(parsed - draft.fatGrams) > 0.01 {
-                                host.viewModel.updateDraftFields(
-                                    dishName: nil,
-                                    totalCalories: nil,
-                                    proteinGrams: nil,
-                                    fatGrams: KotlinDouble(value: parsed),
-                                    carbsGrams: nil,
-                                    mealType: nil
-                                )
-                            }
-                        }
+                        .focused($focusedField, equals: .fat)
                     Text(AppLocaleSupport.localizedString("unit_g", language: language))
                         .foregroundStyle(.secondary)
                 }
@@ -234,36 +316,23 @@ struct MealConfirmationView: View {
                 HStack {
                     Text(AppLocaleSupport.localizedString("macro_carbs", language: language))
                     Spacer()
-                    TextField("0", text: $carbsText)
+                    TextField("0", text: carbsBinding)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .frame(width: 80)
-                        .onChange(of: carbsText) { newValue in
-                            if let parsed = NumberFormatting.parseDecimal(newValue),
-                               parsed >= 0,
-                               abs(parsed - draft.carbsGrams) > 0.01 {
-                                host.viewModel.updateDraftFields(
-                                    dishName: nil,
-                                    totalCalories: nil,
-                                    proteinGrams: nil,
-                                    fatGrams: nil,
-                                    carbsGrams: KotlinDouble(value: parsed),
-                                    mealType: nil
-                                )
-                            }
-                        }
+                        .focused($focusedField, equals: .carbs)
                     Text(AppLocaleSupport.localizedString("unit_g", language: language))
                         .foregroundStyle(.secondary)
                 }
             }
 
             Section(header: Text(AppLocaleSupport.localizedString("meal_confirm_ingredients_section", language: language))) {
-                if draft.ingredients.isEmpty {
+                if currentDraft.ingredients.isEmpty {
                     Text(AppLocaleSupport.localizedString("meal_confirm_no_ingredients", language: language))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(Array(draft.ingredients.enumerated()), id: \.offset) { index, ingredient in
+                    ForEach(Array(currentDraft.ingredients.enumerated()), id: \.offset) { index, ingredient in
                         Button {
                             ingredientEditorContext = IngredientEditorContext(
                                 index: index,
@@ -345,14 +414,15 @@ struct MealConfirmationView: View {
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                 .listRowBackground(Color.clear)
                 .disabled(
-                    draft.dishName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || state.isSaving
+                    currentDraft.dishName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || state.isSaving
                 )
             }
         }
+        .keyboardDismissSupport()
         .onChange(of: draftTotalsSignature) { _ in
             syncFieldsFromDraft()
         }
-        .task(id: draft.existingPhotoLocalPath ?? "bytes:\(draft.compressedJpegBytes?.size ?? 0)") {
+        .task(id: currentDraft.existingPhotoLocalPath ?? "bytes:\(currentDraft.compressedJpegBytes?.size ?? 0)") {
             loadPreviewImage()
         }
         .sheet(item: $ingredientEditorContext) { context in
@@ -369,27 +439,29 @@ struct MealConfirmationView: View {
     }
 
     private func syncFieldsFromDraft() {
-        if dishNameText != draft.dishName {
-            dishNameText = draft.dishName
+        let active = currentDraft
+        if focusedField != .dishName {
+            dishNameText = active.dishName
         }
-        if Int32(caloriesText.trimmingCharacters(in: .whitespaces)) != draft.totalCalories {
-            caloriesText = "\(draft.totalCalories)"
+        if focusedField != .calories {
+            caloriesText = "\(active.totalCalories)"
         }
-        if abs((NumberFormatting.parseDecimal(proteinText) ?? -1) - draft.proteinGrams) > 0.05 {
-            proteinText = NumberFormatting.grams(draft.proteinGrams)
+        if focusedField != .protein {
+            proteinText = NumberFormatting.grams(active.proteinGrams)
         }
-        if abs((NumberFormatting.parseDecimal(fatText) ?? -1) - draft.fatGrams) > 0.05 {
-            fatText = NumberFormatting.grams(draft.fatGrams)
+        if focusedField != .fat {
+            fatText = NumberFormatting.grams(active.fatGrams)
         }
-        if abs((NumberFormatting.parseDecimal(carbsText) ?? -1) - draft.carbsGrams) > 0.05 {
-            carbsText = NumberFormatting.grams(draft.carbsGrams)
+        if focusedField != .carbs {
+            carbsText = NumberFormatting.grams(active.carbsGrams)
         }
     }
 
     private func loadPreviewImage() {
-        if let bytes = draft.compressedJpegBytes {
+        let active = currentDraft
+        if let bytes = active.compressedJpegBytes {
             previewImage = UIImage(data: bytes.toData())
-        } else if let path = draft.existingPhotoLocalPath {
+        } else if let path = active.existingPhotoLocalPath {
             previewImage = LocalMealPhotoLoader.loadImage(relativePath: path)
         } else {
             previewImage = nil
@@ -502,6 +574,7 @@ private struct IngredientEditorSheet: View {
                 )
             )
             .navigationBarTitleDisplayMode(.inline)
+            .keyboardDismissSupport()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppLocaleSupport.localizedString("action_cancel", language: language)) {

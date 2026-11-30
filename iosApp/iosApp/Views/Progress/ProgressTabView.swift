@@ -151,6 +151,7 @@ struct ProgressTabView: View {
             weightHistorySection
         }
         .listStyle(.insetGrouped)
+        .keyboardDismissSupport(includeToolbar: false)
     }
 
     private var weightSummaryAndChartSection: some View {
@@ -525,6 +526,7 @@ private struct LogWeightSheet: View {
             }
             .navigationTitle(AppLocaleSupport.localizedString("progress_log_weight_button", language: language))
             .navigationBarTitleDisplayMode(.inline)
+            .keyboardDismissSupport()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppLocaleSupport.localizedString("action_cancel", language: language)) {

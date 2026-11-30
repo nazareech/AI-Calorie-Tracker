@@ -68,6 +68,7 @@ struct WeeklyReportView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .keyboardDismissSupport()
             .navigationTitle(AppLocaleSupport.localizedString("weekly_report_title", language: language))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -267,21 +268,34 @@ struct WeeklyReportView: View {
                 Text(AppLocaleSupport.localizedString("unit_kg", language: language))
                     .foregroundStyle(.secondary)
 
+                let saveDisabled = parsedQuickWeight == nil || state.isSubmittingWeight
                 Button {
                     guard let weight = parsedQuickWeight else { return }
+                    KeyboardDismiss.dismiss()
                     _ = host.viewModel.submitQuickWeight(weightKg: weight, note: nil)
                     quickWeightText = ""
                 } label: {
-                    if state.isSubmittingWeight {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Text(AppLocaleSupport.localizedString("action_save", language: language))
-                            .font(.subheadline.weight(.semibold))
+                    Group {
+                        if state.isSubmittingWeight {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.white)
+                        } else {
+                            Text(AppLocaleSupport.localizedString("action_save", language: language))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                        }
                     }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(
+                        saveDisabled ? Color.accentColor.opacity(0.45) : Color.accentColor,
+                        in: RoundedRectangle(cornerRadius: 8)
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .buttonStyle(.borderedProminent)
-                .disabled(parsedQuickWeight == nil || state.isSubmittingWeight)
+                .buttonStyle(.plain)
+                .disabled(saveDisabled)
             }
         }
     }
