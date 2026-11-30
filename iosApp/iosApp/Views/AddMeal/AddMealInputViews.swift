@@ -6,6 +6,10 @@ import UIKit
 struct AddMealInputContainerView: View {
     @Environment(\.appLanguage) private var language
     @ObservedObject var host: SharedViewModelHost<AddMealViewModel, AddMealUiState>
+    @Binding var selectedImageData: Data?
+    @Binding var selectedPreviewImage: UIImage?
+    let onRequestCamera: () -> Void
+    let onRequestBarcodeScanner: () -> Void
 
     private var state: AddMealUiState { host.state }
 
@@ -69,11 +73,19 @@ struct AddMealInputContainerView: View {
 
             switch state.selectedMode {
             case .photoAi:
-                PhotoAiInputSections(host: host)
+                PhotoAiInputSections(
+                    host: host,
+                    selectedImageData: $selectedImageData,
+                    selectedPreviewImage: $selectedPreviewImage,
+                    onRequestCamera: onRequestCamera
+                )
             case .textAi:
                 TextAiInputSections(host: host)
             case .barcode:
-                BarcodeInputSections(host: host)
+                BarcodeInputSections(
+                    host: host,
+                    onRequestBarcodeScanner: onRequestBarcodeScanner
+                )
             case .manual:
                 ManualInputSections(host: host)
             }
@@ -87,11 +99,11 @@ struct AddMealInputContainerView: View {
 private struct PhotoAiInputSections: View {
     @Environment(\.appLanguage) private var language
     @ObservedObject var host: SharedViewModelHost<AddMealViewModel, AddMealUiState>
+    @Binding var selectedImageData: Data?
+    @Binding var selectedPreviewImage: UIImage?
+    let onRequestCamera: () -> Void
 
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var selectedImageData: Data?
-    @State private var selectedPreviewImage: UIImage?
-    @State private var showCameraPicker = false
 
     private var state: AddMealUiState { host.state }
     private var isVisionBlocked: Bool { state.visionNotSupportedWarning != nil || !state.activeProviderSupportsVision }
@@ -192,8 +204,7 @@ private struct PhotoAiInputSections: View {
                     .disabled(photoDisabled)
 
                     Button {
-                        KeyboardDismiss.dismiss()
-                        showCameraPicker = true
+                        onRequestCamera()
                     } label: {
                         Label(
                             AppLocaleSupport.localizedString("add_meal_take_photo", language: language),
@@ -267,20 +278,13 @@ private struct PhotoAiInputSections: View {
             Task {
                 if let rawData = try? await newItem.loadTransferable(type: Data.self),
                    let image = UIImage(data: rawData) {
-                    let normalized = image.jpegData(compressionQuality: 0.9) ?? rawData
+                    let normalized = image.normalizedJpegData(compressionQuality: 0.9)
                     await MainActor.run {
-                        selectedImageData = normalized
-                        selectedPreviewImage = image
+                        selectedImageData = normalized?.data ?? rawData
+                        selectedPreviewImage = normalized?.image ?? image
                     }
                 }
             }
-        }
-        .fullScreenCover(isPresented: $showCameraPicker) {
-            CameraImagePicker { capturedData in
-                selectedImageData = capturedData
-                selectedPreviewImage = UIImage(data: capturedData)
-            }
-            .ignoresSafeArea()
         }
     }
 }
@@ -362,8 +366,8 @@ private struct TextAiInputSections: View {
 private struct BarcodeInputSections: View {
     @Environment(\.appLanguage) private var language
     @ObservedObject var host: SharedViewModelHost<AddMealViewModel, AddMealUiState>
+    let onRequestBarcodeScanner: () -> Void
 
-    @State private var showScannerSheet = false
     @State private var weightText: String
     @State private var showManualProductForm = false
     @State private var manualProductName = ""
@@ -375,8 +379,12 @@ private struct BarcodeInputSections: View {
 
     private let weightPresets: [Int32] = [50, 100, 150, 200]
 
-    init(host: SharedViewModelHost<AddMealViewModel, AddMealUiState>) {
+    init(
+        host: SharedViewModelHost<AddMealViewModel, AddMealUiState>,
+        onRequestBarcodeScanner: @escaping () -> Void
+    ) {
         self.host = host
+        self.onRequestBarcodeScanner = onRequestBarcodeScanner
         _weightText = State(initialValue: "\(host.state.barcodeWeightGrams)")
     }
 
@@ -411,9 +419,9 @@ private struct BarcodeInputSections: View {
     var body: some View {
         Group {
             Section(header: Text(AppLocaleSupport.localizedString("barcode_section_title", language: language))) {
-                if BarcodeScannerRepresentable.isScannerAvailable {
+                if BarcodeScannerRepresentable.isScannerSupported {
                     Button {
-                        showScannerSheet = true
+                        onRequestBarcodeScanner()
                     } label: {
                         HStack {
                             Spacer()
@@ -596,18 +604,6 @@ private struct BarcodeInputSections: View {
                     }
                 }
             }
-        }
-        .sheet(isPresented: $showScannerSheet) {
-            BarcodeScannerSheet { scannedCode in
-                host.viewModel.updateBarcodeInput(barcode: scannedCode)
-                _ = host.viewModel.lookupBarcode(
-                    barcodeOverride: scannedCode,
-                    weightGramsOverride: KotlinInt(value: state.barcodeWeightGrams),
-                    forceRefresh: false
-                )
-            }
-            .environment(\.appLanguage, language)
-            .environment(\.locale, AppLocaleSupport.locale(for: language))
         }
     }
 

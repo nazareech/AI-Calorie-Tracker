@@ -481,6 +481,7 @@ private struct AddFriendSheet: View {
     @State private var displayNameInput: String
     @State private var shareExactNumbers: Bool = true
     @State private var showQrScanner = false
+    @State private var showCameraPermissionAlert = false
 
     init(
         prefilledInvite: FriendInviteBannerPayload?,
@@ -521,9 +522,9 @@ private struct AddFriendSheet: View {
                 }
 
                 Section(header: Text(AppLocaleSupport.localizedString("friends_add_qr_or_link_section", language: language))) {
-                    if BarcodeScannerRepresentable.isScannerAvailable {
+                    if BarcodeScannerRepresentable.isScannerSupported {
                         Button {
-                            showQrScanner = true
+                            requestQrScanner()
                         } label: {
                             HStack {
                                 Spacer()
@@ -611,15 +612,40 @@ private struct AddFriendSheet: View {
                     }
                 }
             }
-            .sheet(isPresented: $showQrScanner) {
-                BarcodeScannerSheet(mode: .qrCode) { scannedUri in
-                    inviteLinkInput = scannedUri
-                    onAddInviteLink(scannedUri, shareExactNumbers)
-                    dismiss()
-                }
-                .environment(\.appLanguage, language)
-                .environment(\.locale, AppLocaleSupport.locale(for: language))
+        }
+        .fullScreenCover(isPresented: $showQrScanner) {
+            BarcodeScannerSheet(mode: .qrCode) { scannedUri in
+                inviteLinkInput = scannedUri
+                onAddInviteLink(scannedUri, shareExactNumbers)
+                dismiss()
             }
+            .environment(\.appLanguage, language)
+            .environment(\.locale, AppLocaleSupport.locale(for: language))
+        }
+        .alert(
+            AppLocaleSupport.localizedString("camera_permission_denied_title", language: language),
+            isPresented: $showCameraPermissionAlert
+        ) {
+            Button(AppLocaleSupport.localizedString("camera_permission_open_settings", language: language)) {
+                CameraPermissionHelper.openAppSettings()
+            }
+            Button(AppLocaleSupport.localizedString("action_cancel", language: language), role: .cancel) {}
+        } message: {
+            Text(AppLocaleSupport.localizedString("camera_permission_denied_message", language: language))
+        }
+    }
+
+    private func requestQrScanner() {
+        guard BarcodeScannerRepresentable.isScannerSupported else { return }
+        KeyboardDismiss.dismiss()
+        Task { @MainActor in
+            let status = await CameraPermissionHelper.requestAccessIfNeeded()
+            guard status == .authorized else {
+                showCameraPermissionAlert = true
+                return
+            }
+            await Task.yield()
+            showQrScanner = true
         }
     }
 }

@@ -1,10 +1,23 @@
 import Shared
 import SwiftUI
+import UIKit
+
+private enum AddMealCameraSheet: String, Identifiable {
+    case photoCamera
+    case barcodeScanner
+
+    var id: String { rawValue }
+}
 
 struct AddMealView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.dismiss) private var dismiss
     @StateObject private var host: SharedViewModelHost<AddMealViewModel, AddMealUiState>
+
+    @State private var selectedPhotoData: Data?
+    @State private var selectedPreviewImage: UIImage?
+    @State private var activeCameraSheet: AddMealCameraSheet?
+    @State private var showCameraPermissionAlert = false
 
     private let openedInEditMode: Bool
 
@@ -68,7 +81,13 @@ struct AddMealView: View {
                 } else {
                     switch state.step {
                     case .input:
-                        AddMealInputContainerView(host: host)
+                        AddMealInputContainerView(
+                            host: host,
+                            selectedImageData: $selectedPhotoData,
+                            selectedPreviewImage: $selectedPreviewImage,
+                            onRequestCamera: requestCameraCapture,
+                            onRequestBarcodeScanner: requestBarcodeScanner
+                        )
                     case .confirmation:
                         if let draft = state.draft {
                             MealConfirmationView(
@@ -77,7 +96,13 @@ struct AddMealView: View {
                                 canReturnToInput: true
                             )
                         } else {
-                            AddMealInputContainerView(host: host)
+                            AddMealInputContainerView(
+                                host: host,
+                                selectedImageData: $selectedPhotoData,
+                                selectedPreviewImage: $selectedPreviewImage,
+                                onRequestCamera: requestCameraCapture,
+                                onRequestBarcodeScanner: requestBarcodeScanner
+                            )
                         }
                     case .saved:
                         savedPlaceholderView
@@ -106,6 +131,72 @@ struct AddMealView: View {
                     dismiss()
                 }
             }
+        }
+        .fullScreenCover(item: $activeCameraSheet) { sheet in
+            switch sheet {
+            case .photoCamera:
+                CameraImagePicker(
+                    onImageCaptured: { capturedData, uprightImage in
+                        selectedPhotoData = capturedData
+                        selectedPreviewImage = uprightImage
+                        activeCameraSheet = nil
+                    },
+                    onCancel: {
+                        activeCameraSheet = nil
+                    }
+                )
+                .ignoresSafeArea()
+            case .barcodeScanner:
+                BarcodeScannerSheet(mode: .barcode) { scannedCode in
+                    host.viewModel.updateBarcodeInput(barcode: scannedCode)
+                    _ = host.viewModel.lookupBarcode(
+                        barcodeOverride: scannedCode,
+                        weightGramsOverride: KotlinInt(value: state.barcodeWeightGrams),
+                        forceRefresh: false
+                    )
+                }
+                .environment(\.appLanguage, language)
+                .environment(\.locale, AppLocaleSupport.locale(for: language))
+            }
+        }
+        .alert(
+            AppLocaleSupport.localizedString("camera_permission_denied_title", language: language),
+            isPresented: $showCameraPermissionAlert
+        ) {
+            Button(AppLocaleSupport.localizedString("camera_permission_open_settings", language: language)) {
+                CameraPermissionHelper.openAppSettings()
+            }
+            Button(AppLocaleSupport.localizedString("action_cancel", language: language), role: .cancel) {}
+        } message: {
+            Text(AppLocaleSupport.localizedString("camera_permission_denied_message", language: language))
+        }
+    }
+
+    private func requestCameraCapture() {
+        guard CameraImagePicker.isCameraAvailable else { return }
+        KeyboardDismiss.dismiss()
+        Task { @MainActor in
+            let status = await CameraPermissionHelper.requestAccessIfNeeded()
+            guard status == .authorized else {
+                showCameraPermissionAlert = true
+                return
+            }
+            await Task.yield()
+            activeCameraSheet = .photoCamera
+        }
+    }
+
+    private func requestBarcodeScanner() {
+        guard BarcodeScannerRepresentable.isScannerSupported else { return }
+        KeyboardDismiss.dismiss()
+        Task { @MainActor in
+            let status = await CameraPermissionHelper.requestAccessIfNeeded()
+            guard status == .authorized else {
+                showCameraPermissionAlert = true
+                return
+            }
+            await Task.yield()
+            activeCameraSheet = .barcodeScanner
         }
     }
 

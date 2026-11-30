@@ -339,16 +339,26 @@ private struct ChatBubbleRow: View {
 
             VStack(alignment: isUser ? .trailing : .leading, spacing: 8) {
                 if !message.content.isEmpty {
-                    Text(message.content)
-                        .font(.body)
-                        .foregroundStyle(isUser ? Color.white : Color.primary)
-                        .textSelection(.enabled)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(
-                            isUser ? Color.accentColor : Color(.secondarySystemGroupedBackground),
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
+                    Group {
+                        if isUser {
+                            Text(message.content)
+                                .font(.body)
+                                .foregroundStyle(Color.white)
+                                .textSelection(.enabled)
+                        } else {
+                            MarkdownTextView(
+                                markdown: message.content,
+                                baseFont: .body,
+                                textColor: .primary
+                            )
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(
+                        isUser ? Color.accentColor : Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 16)
+                    )
                 }
 
                 if !message.executedActions.isEmpty {
