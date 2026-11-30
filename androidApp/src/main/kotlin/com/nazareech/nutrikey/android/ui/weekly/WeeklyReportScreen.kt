@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nazareech.nutrikey.android.R
+import com.nazareech.nutrikey.android.ui.common.MarkdownText
 import com.nazareech.nutrikey.android.ui.common.rememberKmpViewModel
 import com.nazareech.nutrikey.android.ui.common.toLocalizedMessage
 import com.nazareech.nutrikey.android.ui.theme.NutriKeyThemeExtras
@@ -673,8 +674,8 @@ private fun AiWeeklyDigestSection(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
-                Text(
-                    text = formatMarkdownForDisplay(report.markdownReport),
+                MarkdownText(
+                    markdown = report.markdownReport,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -712,19 +713,3 @@ private fun AiWeeklyDigestSection(
         }
     }
 }
-
-private fun formatMarkdownForDisplay(raw: String): String =
-    raw.lineSequence()
-        .map { line ->
-            val trimmed = line.trimStart()
-            when {
-                trimmed.startsWith("### ") -> trimmed.removePrefix("### ").uppercase()
-                trimmed.startsWith("## ") -> trimmed.removePrefix("## ").uppercase()
-                trimmed.startsWith("# ") -> trimmed.removePrefix("# ").uppercase()
-                trimmed.startsWith("- ") -> "• ${trimmed.removePrefix("- ")}"
-                trimmed.startsWith("* ") -> "• ${trimmed.removePrefix("* ")}"
-                else -> line
-            }.replace("**", "")
-        }
-        .joinToString("\n")
-        .trim()
