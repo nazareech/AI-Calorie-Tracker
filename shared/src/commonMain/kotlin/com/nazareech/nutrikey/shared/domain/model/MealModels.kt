@@ -1,5 +1,6 @@
 package com.nazareech.nutrikey.shared.domain.model
 
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -71,29 +72,80 @@ data class MealDraft(
     val barcode: String? = null,
     val portionWeightGrams: Int? = null,
 ) {
+    val effectiveTotalGrams: Int?
+        get() {
+            val ingredientsSum = ingredients.sumOf { it.weightGrams }
+            if (ingredientsSum > 0) return ingredientsSum
+            return portionWeightGrams?.takeIf { it > 0 }
+        }
+
     fun scalePortion(multiplier: Double): MealDraft {
         require(multiplier.isFinite() && multiplier > 0.0) {
             "Portion multiplier must be finite and positive, was $multiplier"
         }
         if (multiplier == 1.0) return this
+        val scaledIngredients = ingredients.map { it.scale(multiplier) }
+        val scaledTotalWeight = scaledIngredients.sumOf { it.weightGrams }.takeIf { it > 0 }
+            ?: portionWeightGrams?.let { max(1, (it * multiplier).roundToInt()) }
         return copy(
             totalCalories = (totalCalories * multiplier).roundToInt(),
             proteinGrams = roundToOneDecimal(proteinGrams * multiplier),
             fatGrams = roundToOneDecimal(fatGrams * multiplier),
             carbsGrams = roundToOneDecimal(carbsGrams * multiplier),
-            ingredients = ingredients.map { it.scale(multiplier) },
-            portionWeightGrams = portionWeightGrams?.let { max(1, (it * multiplier).roundToInt()) },
+            ingredients = scaledIngredients,
+            portionWeightGrams = scaledTotalWeight,
+            isManuallyEdited = true,
+        )
+    }
+
+    fun scaleToTotalGrams(targetTotalGrams: Int): MealDraft {
+        require(targetTotalGrams > 0) {
+            "Target total grams must be positive, was $targetTotalGrams"
+        }
+        val baseTotalGrams = effectiveTotalGrams ?: return this
+        if (targetTotalGrams == baseTotalGrams) return this
+        val ratio = targetTotalGrams.toDouble() / baseTotalGrams.toDouble()
+        val scaledIngredients = if (ingredients.any { it.weightGrams > 0 }) {
+            val distributedWeights = distributeWeightsProportionally(
+                baseWeights = ingredients.map { it.weightGrams },
+                targetTotal = targetTotalGrams,
+            )
+            ingredients.mapIndexed { index, ingredient ->
+                if (ingredient.weightGrams <= 0) {
+                    ingredient
+                } else {
+                    ingredient.copy(
+                        weightGrams = distributedWeights[index],
+                        calories = (ingredient.calories * ratio).roundToInt(),
+                        proteinGrams = roundToOneDecimal(ingredient.proteinGrams * ratio),
+                        fatGrams = roundToOneDecimal(ingredient.fatGrams * ratio),
+                        carbsGrams = roundToOneDecimal(ingredient.carbsGrams * ratio),
+                    )
+                }
+            }
+        } else {
+            ingredients
+        }
+        return copy(
+            totalCalories = (totalCalories * ratio).roundToInt(),
+            proteinGrams = roundToOneDecimal(proteinGrams * ratio),
+            fatGrams = roundToOneDecimal(fatGrams * ratio),
+            carbsGrams = roundToOneDecimal(carbsGrams * ratio),
+            ingredients = scaledIngredients,
+            portionWeightGrams = targetTotalGrams,
             isManuallyEdited = true,
         )
     }
 
     fun recalculateTotalsFromIngredients(): MealDraft {
         if (ingredients.isEmpty()) return this
+        val totalIngredientGrams = ingredients.sumOf { it.weightGrams }
         return copy(
             totalCalories = ingredients.sumOf { it.calories },
             proteinGrams = roundToOneDecimal(ingredients.sumOf { it.proteinGrams }),
             fatGrams = roundToOneDecimal(ingredients.sumOf { it.fatGrams }),
             carbsGrams = roundToOneDecimal(ingredients.sumOf { it.carbsGrams }),
+            portionWeightGrams = totalIngredientGrams.takeIf { it > 0 },
             isManuallyEdited = true,
         )
     }
@@ -174,3 +226,45 @@ data class MealEntry(
 
 internal fun roundToOneDecimal(value: Double): Double =
     (value * 10.0).roundToLong() / 10.0
+
+internal fun roundToTwoDecimals(value: Double): Double =
+    (value * 100.0).roundToLong() / 100.0
+
+private fun distributeWeightsProportionally(
+    baseWeights: List<Int>,
+    targetTotal: Int,
+): List<Int> {
+    val positiveIndices = baseWeights.indices.filter { baseWeights[it] > 0 }
+    if (positiveIndices.isEmpty()) return baseWeights
+    val baseSum = positiveIndices.sumOf { baseWeights[it] }
+    if (baseSum <= 0) return baseWeights
+
+    val result = IntArray(baseWeights.size)
+    val fractions = DoubleArray(baseWeights.size)
+    var floorSum = 0
+
+    for (i in positiveIndices) {
+        val exact = baseWeights[i].toDouble() * targetTotal.toDouble() / baseSum.toDouble()
+        val floored = floor(exact).toInt()
+        result[i] = floored
+        fractions[i] = exact - floored
+        floorSum += floored
+    }
+
+    var remainder = targetTotal - floorSum
+    if (remainder > 0) {
+        val ranked = positiveIndices.sortedWith(
+            compareByDescending<Int> { fractions[it] }
+                .thenByDescending { baseWeights[it] }
+                .thenBy { it },
+        )
+        var cursor = 0
+        while (remainder > 0 && ranked.isNotEmpty()) {
+            result[ranked[cursor % ranked.size]]++
+            remainder--
+            cursor++
+        }
+    }
+
+    return result.toList()
+}

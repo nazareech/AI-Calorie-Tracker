@@ -4,6 +4,8 @@ import com.nazareech.nutrikey.shared.data.local.dao.MealDao
 import com.nazareech.nutrikey.shared.data.local.entity.MealEntryEntity
 import com.nazareech.nutrikey.shared.data.local.entity.MealIngredientEntity
 import com.nazareech.nutrikey.shared.data.local.entity.MealWithIngredients
+import com.nazareech.nutrikey.shared.data.local.room.DatabaseTransactionRunner
+import com.nazareech.nutrikey.shared.data.local.room.DirectDatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.domain.model.MealEntry
 import com.nazareech.nutrikey.shared.domain.model.MealIngredient
 import com.nazareech.nutrikey.shared.domain.model.MealInputSource
@@ -13,6 +15,7 @@ import kotlinx.coroutines.flow.map
 
 class MealRepository(
     private val mealDao: MealDao,
+    private val transactionRunner: DatabaseTransactionRunner = DirectDatabaseTransactionRunner,
 ) {
     fun observeMealsByDate(date: String): Flow<List<MealEntry>> =
         mealDao.observeMealsWithIngredientsByDate(date).map { list ->
@@ -53,7 +56,9 @@ class MealRepository(
                 carbsG = ingredient.carbsGrams,
             )
         }
-        mealDao.insertMealWithIngredients(mealEntity, ingredientEntities)
+        transactionRunner.runInTransaction {
+            mealDao.insertMealWithIngredients(mealEntity, ingredientEntities)
+        }
     }
 
     suspend fun deleteMealById(id: String) {

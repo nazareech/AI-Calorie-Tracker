@@ -520,6 +520,7 @@ class SharedViewModelsTest {
             ),
             lookupBarcodeMealDraftUseCase = LookupBarcodeMealDraftUseCase(fx.barcodeRepository, fx.clock),
             barcodeProductRepository = fx.barcodeRepository,
+            mealRepository = fx.mealRepository,
             saveMealUseCase = fx.saveMeal,
             aiProviderRepository = fx.aiProviderRepository,
             dateTimeProvider = fx.clock,
@@ -753,6 +754,199 @@ class SharedViewModelsTest {
 
             vm.consumeSavedFlag()
             assertFalse(vm.uiState.value.isSaved)
+        } finally {
+            vm.clear()
+        }
+    }
+
+    @Test
+    fun addMealViewModelPortionScalingQuickAddAndProportionalGramsHaveZeroDrift() = runTest {
+        val fx = TestFixture()
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        fx.seedProfile()
+
+        val originalSaved = fx.saveMeal(
+            MealDraft(
+                date = "2026-11-29",
+                mealType = MealType.LUNCH,
+                inputSource = MealInputSource.PHOTO_AI,
+                dishName = "Buckwheat Bowl",
+                userComment = "Home cooked",
+                totalCalories = 543,
+                proteinGrams = 41.3,
+                fatGrams = 13.7,
+                carbsGrams = 61.9,
+                ingredients = listOf(
+                    MealIngredientDraft(
+                        name = "Buckwheat",
+                        weightGrams = 200,
+                        calories = 223,
+                        proteinGrams = 7.3,
+                        fatGrams = 2.1,
+                        carbsGrams = 43.9,
+                    ),
+                    MealIngredientDraft(
+                        name = "Chicken breast",
+                        weightGrams = 100,
+                        calories = 320,
+                        proteinGrams = 34.0,
+                        fatGrams = 11.6,
+                        carbsGrams = 18.0,
+                    ),
+                ),
+                compressedJpegBytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 7, 8),
+            ),
+        ).getOrThrow()
+
+        val vm = AddMealViewModel(
+            analyzeMealPhotoUseCase = AnalyzeMealPhotoUseCase(
+                imageCompressor = fx.imageCompressor,
+                aiProviderRepository = fx.aiProviderRepository,
+                languageManager = fx.languageManager,
+                dateTimeProvider = fx.clock,
+            ),
+            analyzeMealTextUseCase = AnalyzeMealTextUseCase(
+                aiProviderRepository = fx.aiProviderRepository,
+                languageManager = fx.languageManager,
+                dateTimeProvider = fx.clock,
+            ),
+            lookupBarcodeMealDraftUseCase = LookupBarcodeMealDraftUseCase(fx.barcodeRepository, fx.clock),
+            barcodeProductRepository = fx.barcodeRepository,
+            mealRepository = fx.mealRepository,
+            saveMealUseCase = fx.saveMeal,
+            aiProviderRepository = fx.aiProviderRepository,
+            dateTimeProvider = fx.clock,
+            coroutineDispatcher = dispatcher,
+        )
+
+        try {
+            // 1. Open existing logged meal by ID in edit mode
+            vm.openForEdit(originalSaved.id).join()
+            assertTrue(vm.uiState.value.isEditingExistingMeal)
+            assertFalse(vm.uiState.value.isLoadingExistingMeal)
+            assertEquals(AddMealStep.CONFIRMATION, vm.uiState.value.step)
+            assertEquals(300, vm.uiState.value.totalGrams)
+            assertEquals(originalSaved.photoLocalPath, vm.uiState.value.draft?.existingPhotoLocalPath)
+
+            // 2. Sequential applyPortionMultiplier: 1.0x -> 0.5x -> 1.5x -> 2.0x -> 1.0x (zero drift!)
+            vm.applyPortionMultiplier(0.5)
+            assertEquals(0.5, vm.uiState.value.portionMultiplier)
+            assertEquals(272, vm.uiState.value.draft?.totalCalories)
+            assertEquals(150, vm.uiState.value.totalGrams)
+
+            // Updating dishName or passing unchanged nutrition values must NOT overwrite scalingBaseDraft
+            vm.updateDraftFields(dishName = "Buckwheat Bowl Updated")
+            vm.updateDraftFields(totalCalories = vm.uiState.value.draft?.totalCalories)
+            assertEquals(0.5, vm.uiState.value.portionMultiplier)
+
+            vm.applyPortionMultiplier(1.5)
+            assertEquals(1.5, vm.uiState.value.portionMultiplier)
+            assertEquals(815, vm.uiState.value.draft?.totalCalories)
+            assertEquals(450, vm.uiState.value.totalGrams)
+
+            vm.applyPortionMultiplier(2.0)
+            assertEquals(2.0, vm.uiState.value.portionMultiplier)
+            assertEquals(1086, vm.uiState.value.draft?.totalCalories)
+            assertEquals(82.6, vm.uiState.value.draft?.proteinGrams)
+            assertEquals(27.4, vm.uiState.value.draft?.fatGrams)
+            assertEquals(123.8, vm.uiState.value.draft?.carbsGrams)
+            assertEquals(600, vm.uiState.value.totalGrams)
+
+            vm.applyPortionMultiplier(1.0)
+            val backAtBase = assertNotNull(vm.uiState.value.draft)
+            assertEquals(543, backAtBase.totalCalories)
+            assertEquals(41.3, backAtBase.proteinGrams)
+            assertEquals(13.7, backAtBase.fatGrams)
+            assertEquals(61.9, backAtBase.carbsGrams)
+            assertEquals(200, backAtBase.ingredients[0].weightGrams)
+            assertEquals(100, backAtBase.ingredients[1].weightGrams)
+            assertEquals("Buckwheat Bowl Updated", backAtBase.dishName)
+
+            // 3. Quick addPortion(+0.5) and addPortion(+1.0) without cumulative rounding drift + clamps
+            vm.addPortion(0.5)
+            assertEquals(1.5, vm.uiState.value.portionMultiplier)
+            assertEquals(815, vm.uiState.value.draft?.totalCalories)
+
+            vm.addPortion(0.5)
+            assertEquals(2.0, vm.uiState.value.portionMultiplier)
+            assertEquals(1086, vm.uiState.value.draft?.totalCalories)
+
+            vm.addPortion(1.0)
+            assertEquals(3.0, vm.uiState.value.portionMultiplier)
+            assertEquals(1629, vm.uiState.value.draft?.totalCalories)
+            assertEquals(123.9, vm.uiState.value.draft?.proteinGrams)
+            assertEquals(41.1, vm.uiState.value.draft?.fatGrams)
+            assertEquals(185.7, vm.uiState.value.draft?.carbsGrams)
+            assertEquals(900, vm.uiState.value.totalGrams)
+
+            // Clamp upper (10.0) and lower (0.25), then restore 1.0x exactly
+            vm.addPortion(25.0)
+            assertEquals(AddMealViewModel.MAX_PORTION_MULTIPLIER, vm.uiState.value.portionMultiplier)
+            assertEquals(5430, vm.uiState.value.draft?.totalCalories)
+            vm.addPortion(-50.0)
+            assertEquals(AddMealViewModel.MIN_PORTION_MULTIPLIER, vm.uiState.value.portionMultiplier)
+            vm.applyPortionMultiplier(1.0)
+            assertEquals(543, vm.uiState.value.draft?.totalCalories)
+
+            // 4. updateTotalGrams scales all ingredients and totals proportionally without drift
+            vm.updateTotalGrams(600)
+            val doubledByGrams = assertNotNull(vm.uiState.value.draft)
+            assertEquals(600, vm.uiState.value.totalGrams)
+            assertEquals(2.0, vm.uiState.value.portionMultiplier)
+            assertEquals(1086, doubledByGrams.totalCalories)
+            assertEquals(400, doubledByGrams.ingredients[0].weightGrams)
+            assertEquals(200, doubledByGrams.ingredients[1].weightGrams)
+
+            // Non-exact ratio preserves exact sum of ingredient weights via largest remainder
+            vm.updateTotalGrams(100)
+            val hundredGramDraft = assertNotNull(vm.uiState.value.draft)
+            assertEquals(100, vm.uiState.value.totalGrams)
+            assertEquals(100, hundredGramDraft.ingredients.sumOf { it.weightGrams })
+
+            // Returning total grams back to 300 yields exact initial values
+            vm.updateTotalGrams(300)
+            assertEquals(543, vm.uiState.value.draft?.totalCalories)
+            assertEquals(200, vm.uiState.value.draft?.ingredients?.get(0)?.weightGrams)
+            assertEquals(100, vm.uiState.value.draft?.ingredients?.get(1)?.weightGrams)
+
+            // 5. updateIngredientGrams: 100g -> 0g -> 200g preserves per-gram basis and updates dish totals
+            vm.updateIngredientGrams(index = 1, newGrams = 0)
+            val atZeroGrams = assertNotNull(vm.uiState.value.draft)
+            assertEquals(0, atZeroGrams.ingredients[1].weightGrams)
+            assertEquals(0, atZeroGrams.ingredients[1].calories)
+            assertEquals(0.0, atZeroGrams.ingredients[1].proteinGrams)
+            assertEquals(223, atZeroGrams.totalCalories)
+            assertEquals(200, vm.uiState.value.totalGrams)
+
+            vm.updateIngredientGrams(index = 1, newGrams = 200)
+            val atTwoHundredGrams = assertNotNull(vm.uiState.value.draft)
+            assertEquals(200, atTwoHundredGrams.ingredients[1].weightGrams)
+            assertEquals(640, atTwoHundredGrams.ingredients[1].calories)
+            assertEquals(68.0, atTwoHundredGrams.ingredients[1].proteinGrams)
+            assertEquals(23.2, atTwoHundredGrams.ingredients[1].fatGrams)
+            assertEquals(36.0, atTwoHundredGrams.ingredients[1].carbsGrams)
+            assertEquals(863, atTwoHundredGrams.totalCalories) // 223 + 640
+            assertEquals(75.3, atTwoHundredGrams.proteinGrams) // 7.3 + 68.0
+            assertEquals(400, vm.uiState.value.totalGrams)
+
+            // Manual macro override remains available after proportional gram edits
+            vm.selectMealType(MealType.DINNER)
+            vm.updateDraftFields(totalCalories = 900)
+            assertEquals(900, vm.uiState.value.draft?.totalCalories)
+            assertEquals(MealType.DINNER, vm.uiState.value.draft?.mealType)
+
+            // Save edited meal -> preserves original ID, photo, date, timestamp, source
+            vm.saveCurrentDraft().join()
+            assertEquals(AddMealStep.SAVED, vm.uiState.value.step)
+            val updated = assertNotNull(fx.mealRepository.getMealById(originalSaved.id))
+            assertEquals(originalSaved.id, updated.id)
+            assertEquals(originalSaved.photoLocalPath, updated.photoLocalPath)
+            assertEquals(originalSaved.date, updated.date)
+            assertEquals(originalSaved.timestamp, updated.timestamp)
+            assertEquals(MealInputSource.PHOTO_AI, updated.inputSource)
+            assertEquals(MealType.DINNER, updated.mealType)
+            assertEquals(900, updated.totalCalories)
+            assertEquals(200, updated.ingredients[1].weightGrams)
         } finally {
             vm.clear()
         }

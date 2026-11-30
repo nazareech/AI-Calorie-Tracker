@@ -15,10 +15,13 @@ import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
 import com.nazareech.nutrikey.shared.data.local.entity.DailyActivityEntity
 import com.nazareech.nutrikey.shared.data.local.room.AppDatabase
+import com.nazareech.nutrikey.shared.data.local.room.DatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.local.room.ForeignKeyEnforcingSQLiteDriver
 import com.nazareech.nutrikey.shared.data.local.room.RoomDatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.local.room.TestWasmSQLiteDriver
 import com.nazareech.nutrikey.shared.data.local.room.buildAppDatabase
+import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
+import com.nazareech.nutrikey.shared.data.widget.WidgetDailySnapshot
 import com.nazareech.nutrikey.shared.data.remote.ai.ActiveAiConfig
 import com.nazareech.nutrikey.shared.data.remote.ai.AiChatResponse
 import com.nazareech.nutrikey.shared.data.remote.ai.AiMessagePayload
@@ -37,6 +40,7 @@ import com.nazareech.nutrikey.shared.domain.model.AiProviderType
 import com.nazareech.nutrikey.shared.domain.model.Gender
 import com.nazareech.nutrikey.shared.domain.model.GoalType
 import com.nazareech.nutrikey.shared.domain.model.MealDraft
+import com.nazareech.nutrikey.shared.domain.model.MealIngredientDraft
 import com.nazareech.nutrikey.shared.domain.model.MealInputSource
 import com.nazareech.nutrikey.shared.domain.model.MealType
 import com.nazareech.nutrikey.shared.domain.model.SaveUserProfileInput
@@ -140,7 +144,7 @@ class Phase3RoomUseCasesIntegrationTest {
             localeController = FakeLocaleController(),
         )
 
-        mealRepository = MealRepository(database.mealDao())
+        mealRepository = MealRepository(database.mealDao(), txRunner)
         waterRepository = WaterRepository(database.waterLogDao())
         weightRepository = WeightRepository(database.weightLogDao())
         userProfileRepository = UserProfileRepository(
@@ -149,7 +153,13 @@ class Phase3RoomUseCasesIntegrationTest {
             transactionRunner = txRunner,
         )
 
-        saveMealUseCase = SaveMealUseCase(mealRepository, photoStorage, clock, ids)
+        saveMealUseCase = SaveMealUseCase(
+            mealRepository = mealRepository,
+            mealPhotoStorage = photoStorage,
+            dateTimeProvider = clock,
+            idGenerator = ids,
+            transactionRunner = txRunner,
+        )
         deleteMealUseCase = DeleteMealUseCase(mealRepository, photoStorage)
         waterTrackingUseCase = WaterTrackingUseCase(waterRepository, userProfileRepository, clock, ids)
         saveUserProfileUseCase = SaveUserProfileUseCase(userProfileRepository, calculator, languageManager, clock)
@@ -526,6 +536,167 @@ class Phase3RoomUseCasesIntegrationTest {
         assertNull(backdated.updatedTargets)
         assertEquals(80.0, requireNotNull(userProfileRepository.getProfile()).currentWeightKg, 0.001)
         assertEquals(initialSnapshot, userProfileRepository.getTargetSnapshotByDate("2026-11-28"))
+    }
+
+    @Test
+    fun editExistingMealAtomicallyUpdatesRoomPreservesOriginalMetadataAndPublishesWidgetAfterCommit() = runTest {
+        clock.currentDate = LocalDate(2026, 11, 29)
+        clock.currentEpochMs = 1_795_950_000_000L
+
+        var activeTxDepth = 0
+        var widgetPublishCount = 0
+        var widgetPublishedInsideTransaction = false
+        var caloriesVisibleToWidgetAtPublishTime = -1
+
+        val trackingTxRunner = object : DatabaseTransactionRunner {
+            override suspend fun <T> runInTransaction(block: suspend () -> T): T {
+                activeTxDepth++
+                return try {
+                    txRunner.runInTransaction(block)
+                } finally {
+                    activeTxDepth--
+                }
+            }
+        }
+
+        val trackingMealRepo = MealRepository(database.mealDao(), trackingTxRunner)
+        val trackingWidgetPublisher = object : TodayWidgetPublisher {
+            override suspend fun publishTodaySnapshot(): WidgetDailySnapshot? {
+                if (activeTxDepth > 0) widgetPublishedInsideTransaction = true
+                widgetPublishCount++
+                caloriesVisibleToWidgetAtPublishTime =
+                    database.mealDao().getDailyNutritionSummary("2026-11-29").totalCalories
+                return null
+            }
+        }
+        val trackingSaveMealUseCase = SaveMealUseCase(
+            mealRepository = trackingMealRepo,
+            mealPhotoStorage = photoStorage,
+            dateTimeProvider = clock,
+            idGenerator = ids,
+            widgetPublisher = trackingWidgetPublisher,
+            transactionRunner = trackingTxRunner,
+        )
+
+        // 1. Seed initial PHOTO_AI meal with photo file and 2 ingredients
+        val original = trackingSaveMealUseCase(
+            MealDraft(
+                date = "2026-11-29",
+                mealType = MealType.LUNCH,
+                inputSource = MealInputSource.PHOTO_AI,
+                dishName = "Salmon & Rice",
+                userComment = "Grilled salmon fillet",
+                totalCalories = 620,
+                proteinGrams = 44.0,
+                fatGrams = 20.0,
+                carbsGrams = 66.0,
+                ingredients = listOf(
+                    MealIngredientDraft(
+                        name = "Salmon",
+                        weightGrams = 160,
+                        calories = 340,
+                        proteinGrams = 36.0,
+                        fatGrams = 18.0,
+                        carbsGrams = 0.0,
+                    ),
+                    MealIngredientDraft(
+                        name = "Rice",
+                        weightGrams = 200,
+                        calories = 280,
+                        proteinGrams = 8.0,
+                        fatGrams = 2.0,
+                        carbsGrams = 66.0,
+                    ),
+                ),
+                compressedJpegBytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 42, 43),
+            ),
+        ).getOrThrow()
+
+        val originalPhotoPath = requireNotNull(original.photoLocalPath)
+        val originalTimestamp = original.timestamp
+        assertEquals(1, widgetPublishCount)
+        assertFalse(widgetPublishedInsideTransaction)
+        assertEquals(620, caloriesVisibleToWidgetAtPublishTime)
+
+        // Advance clock to prove timestamp is preserved on edit
+        clock.currentEpochMs += 60_000L
+
+        // 2. Edit existing meal: new dish name, new mealType, new macros, completely replaced ingredients;
+        // intentionally pass different date/source/null existingPhotoLocalPath to verify preservation!
+        val updated = trackingSaveMealUseCase(
+            MealDraft(
+                existingMealId = original.id,
+                date = "2026-11-30",
+                mealType = MealType.DINNER,
+                inputSource = MealInputSource.MANUAL,
+                dishName = "Salmon & Avocado Bowl",
+                userComment = null,
+                totalCalories = 790,
+                proteinGrams = 51.5,
+                fatGrams = 32.0,
+                carbsGrams = 72.0,
+                ingredients = listOf(
+                    MealIngredientDraft(
+                        name = "Salmon",
+                        weightGrams = 200,
+                        calories = 425,
+                        proteinGrams = 45.0,
+                        fatGrams = 22.5,
+                        carbsGrams = 0.0,
+                    ),
+                    MealIngredientDraft(
+                        name = "Avocado",
+                        weightGrams = 60,
+                        calories = 96,
+                        proteinGrams = 1.2,
+                        fatGrams = 8.8,
+                        carbsGrams = 5.1,
+                    ),
+                    MealIngredientDraft(
+                        name = "Rice",
+                        weightGrams = 190,
+                        calories = 269,
+                        proteinGrams = 5.3,
+                        fatGrams = 0.7,
+                        carbsGrams = 66.9,
+                    ),
+                ),
+                compressedJpegBytes = null,
+                existingPhotoLocalPath = null,
+                isManuallyEdited = false,
+            ),
+        ).getOrThrow()
+
+        val persisted = requireNotNull(trackingMealRepo.getMealById(original.id))
+        assertEquals(original.id, updated.id)
+        assertEquals(original.id, persisted.id)
+        // Original immutable metadata strictly preserved
+        assertEquals("2026-11-29", persisted.date)
+        assertEquals(originalTimestamp, persisted.timestamp)
+        assertEquals(MealInputSource.PHOTO_AI, persisted.inputSource)
+        assertEquals(originalPhotoPath, persisted.photoLocalPath)
+        assertEquals("Grilled salmon fillet", persisted.userComment)
+        assertTrue(File(tempPhotoRoot, originalPhotoPath).exists())
+
+        // Updated editable fields & replaced ingredients persisted atomically
+        assertEquals("Salmon & Avocado Bowl", persisted.dishName)
+        assertEquals(MealType.DINNER, persisted.mealType)
+        assertEquals(790, persisted.totalCalories)
+        assertEquals(51.5, persisted.proteinGrams, 0.001)
+        assertEquals(32.0, persisted.fatGrams, 0.001)
+        assertEquals(72.0, persisted.carbsGrams, 0.001)
+        assertTrue(persisted.isManuallyEdited)
+        assertEquals(3, persisted.ingredients.size)
+        assertEquals(listOf("Salmon", "Avocado", "Rice"), persisted.ingredients.map { it.name })
+        assertEquals(3, database.mealDao().getAllIngredients().size)
+
+        // Widget published strictly AFTER transaction commit and saw committed 790 kcal
+        assertEquals(2, widgetPublishCount)
+        assertFalse(
+            "WidgetSnapshotPublisher MUST execute strictly after SQLite transaction commits",
+            widgetPublishedInsideTransaction,
+        )
+        assertEquals(790, caloriesVisibleToWidgetAtPublishTime)
     }
 
     private fun sampleProfileInput(weightKg: Double) = SaveUserProfileInput(

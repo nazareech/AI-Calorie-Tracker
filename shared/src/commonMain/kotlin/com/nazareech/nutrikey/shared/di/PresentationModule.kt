@@ -57,6 +57,7 @@ val sharedPresentationModule: Module = module {
             analyzeMealTextUseCase = get(),
             lookupBarcodeMealDraftUseCase = get(),
             barcodeProductRepository = get(),
+            mealRepository = get(),
             saveMealUseCase = get(),
             aiProviderRepository = get(),
             dateTimeProvider = get(),
