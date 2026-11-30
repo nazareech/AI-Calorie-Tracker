@@ -447,13 +447,59 @@ struct DashboardView: View {
                 .padding(.vertical, 16)
             } else {
                 ForEach(state.meals, id: \.id) { meal in
-                    Button {
-                        onEditMeal(meal)
-                    } label: {
-                        MealRowView(meal: meal)
+                    HStack(alignment: .center, spacing: 8) {
+                        Button {
+                            onEditMeal(meal)
+                        } label: {
+                            MealRowView(meal: meal)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            onEditMeal(meal)
+                        } label: {
+                            Image(systemName: "pencil")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 30, height: 30)
+                                .background(Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(AppLocaleSupport.localizedString("action_edit", language: language))
                     }
-                    .buttonStyle(.plain)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            _ = host.viewModel.deleteMeal(mealId: meal.id)
+                        } label: {
+                            Label(
+                                AppLocaleSupport.localizedString("action_delete", language: language),
+                                systemImage: "trash"
+                            )
+                        }
+
+                        Button {
+                            onEditMeal(meal)
+                        } label: {
+                            Label(
+                                AppLocaleSupport.localizedString("action_edit", language: language),
+                                systemImage: "pencil"
+                            )
+                        }
+                        .tint(.accentColor)
+                    }
+                    .contextMenu {
+                        Button {
+                            onEditMeal(meal)
+                        } label: {
+                            Label(
+                                AppLocaleSupport.localizedString("action_edit", language: language),
+                                systemImage: "pencil"
+                            )
+                        }
+
                         Button(role: .destructive) {
                             _ = host.viewModel.deleteMeal(mealId: meal.id)
                         } label: {

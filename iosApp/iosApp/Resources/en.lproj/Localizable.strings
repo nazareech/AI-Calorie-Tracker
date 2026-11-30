@@ -23,6 +23,7 @@
 "action_undo" = "Undo";
 "action_done" = "Done";
 "action_back" = "Back";
+"action_edit" = "Edit";
 "action_delete" = "Delete";
 "action_ok" = "OK";
 
@@ -125,6 +126,9 @@
 /* Add Meal */
 "add_meal_title" = "Add Meal";
 "add_meal_edit_title" = "Edit Meal";
+"edit_meal_save_button" = "Save Changes";
+"edit_meal_loading" = "Loading meal…";
+"edit_meal_not_found" = "Meal not found or was already deleted.";
 "add_meal_confirm_title" = "Confirm Meal";
 "add_meal_saved" = "Meal saved!";
 "add_meal_mode_label" = "Input Mode";
@@ -178,8 +182,13 @@
 "meal_confirm_ai_confidence" = "AI Confidence";
 "meal_confirm_type_and_portion" = "Meal Type & Portion";
 "meal_confirm_portion_scale" = "Scale Portion";
+"meal_confirm_portion_scale_format" = "Scale Portion (%@x)";
+"meal_confirm_portion_add_half" = "+0.5";
+"meal_confirm_portion_add_one" = "+1 portion";
+"meal_confirm_total_weight_label" = "Total Dish Weight";
 "meal_confirm_nutrition_section" = "Nutrition Details";
 "meal_confirm_ingredients_section" = "Ingredients";
+"meal_confirm_ingredient_kcal_macros_format" = "%d %@ · P %@ · F %@ · C %@";
 "meal_confirm_no_ingredients" = "No individual ingredients listed. Add one below if needed.";
 "meal_confirm_add_ingredient" = "Add Ingredient";
 "meal_confirm_save_button" = "Save Meal";
