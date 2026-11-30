@@ -47,7 +47,7 @@ import org.koin.dsl.module
 
 val sharedDomainModule: Module = module {
     // Repositories
-    single { MealRepository(get()) }
+    single { MealRepository(get(), get()) }
     single { WaterRepository(get()) }
     single { WeightRepository(get()) }
     single { UserProfileRepository(get(), get(), get()) }
@@ -67,7 +67,7 @@ val sharedDomainModule: Module = module {
     factory { AnalyzeMealPhotoUseCase(get(), get(), get(), get()) }
     factory { AnalyzeMealTextUseCase(get(), get(), get()) }
     factory { LookupBarcodeMealDraftUseCase(get(), get()) }
-    factory { SaveMealUseCase(get(), get(), get(), get(), get()) }
+    factory { SaveMealUseCase(get(), get(), get(), get(), get(), get()) }
     factory { DeleteMealUseCase(get(), get(), get()) }
 
     // Water, Weight & Profile UseCases

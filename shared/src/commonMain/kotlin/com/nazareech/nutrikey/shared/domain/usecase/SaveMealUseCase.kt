@@ -3,6 +3,8 @@ package com.nazareech.nutrikey.shared.domain.usecase
 import com.nazareech.nutrikey.shared.core.media.MealPhotoStorage
 import com.nazareech.nutrikey.shared.core.time.DateTimeProvider
 import com.nazareech.nutrikey.shared.core.time.IdGenerator
+import com.nazareech.nutrikey.shared.data.local.room.DatabaseTransactionRunner
+import com.nazareech.nutrikey.shared.data.local.room.DirectDatabaseTransactionRunner
 import com.nazareech.nutrikey.shared.data.repository.MealRepository
 import com.nazareech.nutrikey.shared.data.widget.NoOpTodayWidgetPublisher
 import com.nazareech.nutrikey.shared.data.widget.TodayWidgetPublisher
@@ -15,10 +17,16 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /**
- * Persists a confirmed [MealDraft] from any of the 4 input sources (`PHOTO_AI`, `TEXT_AI`, `BARCODE`, `MANUAL`).
+ * Persists a confirmed [MealDraft] from any of the 4 input sources (`PHOTO_AI`, `TEXT_AI`, `BARCODE`, `MANUAL`),
+ * or atomically updates an existing logged meal (`draft.existingMealId != null`) in a single Room
+ * transaction on `Dispatchers.IO` while preserving immutable original metadata (`photoLocalPath`,
+ * `date`, `timestamp`, `inputSource`).
  *
  * When [MealDraft.compressedJpegBytes] is present, saves the JPEG file via [MealPhotoStorage] first and
  * rolls back (deletes) that newly written photo if Room persistence fails.
+ *
+ * Post-commit side effects (`WidgetSnapshotPublisher.publishTodaySnapshot`) run strictly AFTER the
+ * SQLite transaction commits and inside [NonCancellable].
  */
 class SaveMealUseCase(
     private val mealRepository: MealRepository,
@@ -26,6 +34,7 @@ class SaveMealUseCase(
     private val dateTimeProvider: DateTimeProvider,
     private val idGenerator: IdGenerator,
     private val widgetPublisher: TodayWidgetPublisher = NoOpTodayWidgetPublisher,
+    private val transactionRunner: DatabaseTransactionRunner = DirectDatabaseTransactionRunner,
 ) {
     suspend operator fun invoke(draft: MealDraft): Result<MealEntry> {
         val normalizedDate = validateIsoDate(draft.date).getOrElse { return Result.failure(it) }
@@ -35,67 +44,76 @@ class SaveMealUseCase(
         }
         validateDraftNutrition(draft).onFailure { return Result.failure(it) }
 
-        val existingMeal = draft.existingMealId?.let { mealRepository.getMealById(it) }
-        val mealId = draft.existingMealId ?: idGenerator.nextId()
-        val timestamp = existingMeal?.timestamp ?: dateTimeProvider.nowEpochMs()
-
         var newlySavedPhotoPath: String? = null
-        val effectivePhotoPath = if (draft.compressedJpegBytes != null) {
-            val savedPath = mealPhotoStorage.savePhoto(draft.compressedJpegBytes)
+        if (draft.compressedJpegBytes != null) {
+            newlySavedPhotoPath = mealPhotoStorage.savePhoto(draft.compressedJpegBytes)
                 .getOrElse { return Result.failure(it) }
-            newlySavedPhotoPath = savedPath
-            savedPath
-        } else {
-            draft.existingPhotoLocalPath ?: existingMeal?.photoLocalPath
         }
 
-        val entry = MealEntry(
-            id = mealId,
-            date = normalizedDate,
-            timestamp = timestamp,
-            mealType = draft.mealType,
-            inputSource = draft.inputSource,
-            dishName = trimmedDishName,
-            userComment = draft.userComment?.trim()?.takeIf { it.isNotEmpty() },
-            photoLocalPath = effectivePhotoPath,
-            totalCalories = draft.totalCalories,
-            proteinGrams = roundToOneDecimal(draft.proteinGrams),
-            fatGrams = roundToOneDecimal(draft.fatGrams),
-            carbsGrams = roundToOneDecimal(draft.carbsGrams),
-            isManuallyEdited = draft.isManuallyEdited,
-            ingredients = draft.ingredients.map { ingredient ->
-                MealIngredient(
-                    id = ingredient.id ?: idGenerator.nextId(),
-                    mealEntryId = mealId,
-                    name = ingredient.name.trim(),
-                    weightGrams = ingredient.weightGrams,
-                    calories = ingredient.calories,
-                    proteinGrams = roundToOneDecimal(ingredient.proteinGrams),
-                    fatGrams = roundToOneDecimal(ingredient.fatGrams),
-                    carbsGrams = roundToOneDecimal(ingredient.carbsGrams),
-                )
-            },
-        )
-
         return try {
-            mealRepository.saveMeal(entry)
+            val savedEntry = withContext(NonCancellable) {
+                val (entry, existingMeal) = transactionRunner.runInTransaction {
+                    val existing = draft.existingMealId?.let { mealRepository.getMealById(it) }
+                    val mealId = draft.existingMealId ?: idGenerator.nextId()
+                    val preservedDate = existing?.date ?: normalizedDate
+                    val preservedTimestamp = existing?.timestamp ?: dateTimeProvider.nowEpochMs()
+                    val preservedSource = existing?.inputSource ?: draft.inputSource
+                    val effectivePhotoPath = newlySavedPhotoPath
+                        ?: existing?.photoLocalPath
+                        ?: draft.existingPhotoLocalPath
+                    val effectiveComment = draft.userComment?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: existing?.userComment
 
-            // Best-effort cleanup of replaced photo when editing an existing meal with a new photo.
-            val previousPhotoPath = existingMeal?.photoLocalPath
-            if (newlySavedPhotoPath != null &&
-                previousPhotoPath != null &&
-                previousPhotoPath != newlySavedPhotoPath
-            ) {
-                mealPhotoStorage.deletePhoto(previousPhotoPath)
+                    val builtEntry = MealEntry(
+                        id = mealId,
+                        date = preservedDate,
+                        timestamp = preservedTimestamp,
+                        mealType = draft.mealType,
+                        inputSource = preservedSource,
+                        dishName = trimmedDishName,
+                        userComment = effectiveComment,
+                        photoLocalPath = effectivePhotoPath,
+                        totalCalories = draft.totalCalories,
+                        proteinGrams = roundToOneDecimal(draft.proteinGrams),
+                        fatGrams = roundToOneDecimal(draft.fatGrams),
+                        carbsGrams = roundToOneDecimal(draft.carbsGrams),
+                        isManuallyEdited = if (existing != null) true else draft.isManuallyEdited,
+                        ingredients = draft.ingredients.map { ingredient ->
+                            MealIngredient(
+                                id = ingredient.id ?: idGenerator.nextId(),
+                                mealEntryId = mealId,
+                                name = ingredient.name.trim(),
+                                weightGrams = ingredient.weightGrams,
+                                calories = ingredient.calories,
+                                proteinGrams = roundToOneDecimal(ingredient.proteinGrams),
+                                fatGrams = roundToOneDecimal(ingredient.fatGrams),
+                                carbsGrams = roundToOneDecimal(ingredient.carbsGrams),
+                            )
+                        },
+                    )
+                    mealRepository.saveMeal(builtEntry)
+                    builtEntry to existing
+                }
+
+                // Best-effort cleanup of replaced photo strictly after commit.
+                val previousPhotoPath = existingMeal?.photoLocalPath
+                if (newlySavedPhotoPath != null &&
+                    previousPhotoPath != null &&
+                    previousPhotoPath != newlySavedPhotoPath
+                ) {
+                    mealPhotoStorage.deletePhoto(previousPhotoPath)
+                }
+
+                // Publish widget snapshot strictly after transaction commit.
+                val today = dateTimeProvider.todayIsoDate()
+                if (entry.date == today || existingMeal?.date == today) {
+                    widgetPublisher.publishTodaySnapshot()
+                }
+
+                entry
             }
 
-            if (entry.date == dateTimeProvider.todayIsoDate() ||
-                existingMeal?.date == dateTimeProvider.todayIsoDate()
-            ) {
-                widgetPublisher.publishTodaySnapshot()
-            }
-
-            Result.success(entry)
+            Result.success(savedEntry)
         } catch (t: Throwable) {
             if (newlySavedPhotoPath != null) {
                 withContext(NonCancellable) {
