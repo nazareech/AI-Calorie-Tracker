@@ -78,6 +78,7 @@ struct AddMealInputContainerView: View {
                 ManualInputSections(host: host)
             }
         }
+        .keyboardDismissSupport()
     }
 }
 
@@ -169,27 +170,47 @@ private struct PhotoAiInputSections: View {
                 }
 
                 HStack(spacing: 10) {
+                    let photoDisabled = isVisionBlocked || state.isAnalyzing
+                    let cameraDisabled = !CameraImagePicker.isCameraAvailable || isVisionBlocked || state.isAnalyzing
+
                     PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                         Label(
                             AppLocaleSupport.localizedString("add_meal_pick_gallery", language: language),
                             systemImage: "photo.fill"
                         )
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(photoDisabled ? Color.secondary : Color.accentColor)
                         .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(
+                            Color.accentColor.opacity(photoDisabled ? 0.06 : 0.14),
+                            in: RoundedRectangle(cornerRadius: 8)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(isVisionBlocked || state.isAnalyzing)
+                    .buttonStyle(.plain)
+                    .disabled(photoDisabled)
 
                     Button {
+                        KeyboardDismiss.dismiss()
                         showCameraPicker = true
                     } label: {
                         Label(
                             AppLocaleSupport.localizedString("add_meal_take_photo", language: language),
                             systemImage: "camera.fill"
                         )
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(cameraDisabled ? Color.secondary : Color.accentColor)
                         .frame(maxWidth: .infinity)
+                        .padding(.vertical, 9)
+                        .background(
+                            Color.accentColor.opacity(cameraDisabled ? 0.06 : 0.14),
+                            in: RoundedRectangle(cornerRadius: 8)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(!CameraImagePicker.isCameraAvailable || isVisionBlocked || state.isAnalyzing)
+                    .buttonStyle(.plain)
+                    .disabled(cameraDisabled)
                 }
 
                 if !CameraImagePicker.isCameraAvailable {
@@ -443,16 +464,24 @@ private struct BarcodeInputSections: View {
 
                 HStack(spacing: 8) {
                     ForEach(weightPresets, id: \.self) { preset in
+                        let isSelected = state.barcodeWeightGrams == preset
                         Button {
+                            KeyboardDismiss.dismiss()
                             weightText = "\(preset)"
                             host.viewModel.updateBarcodeWeightGrams(weightGrams: preset)
                         } label: {
                             Text("\(preset)\(AppLocaleSupport.localizedString("unit_g", language: language))")
                                 .font(.caption.weight(.semibold))
+                                .foregroundStyle(isSelected ? Color.white : Color.primary)
                                 .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(
+                                    isSelected ? Color.accentColor : Color(.secondarySystemFill),
+                                    in: RoundedRectangle(cornerRadius: 8)
+                                )
+                                .contentShape(RoundedRectangle(cornerRadius: 8))
                         }
-                        .buttonStyle(.bordered)
-                        .tint(state.barcodeWeightGrams == preset ? .accentColor : .secondary)
+                        .buttonStyle(.plain)
                     }
                 }
             }

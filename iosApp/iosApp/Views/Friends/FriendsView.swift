@@ -55,6 +55,7 @@ struct FriendsView: View {
                 friendsListSection
             }
             .listStyle(.insetGrouped)
+            .keyboardDismissSupport(includeToolbar: false)
             .navigationTitle(AppLocaleSupport.localizedString("tab_friends", language: language))
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -212,9 +213,12 @@ struct FriendsView: View {
                                         systemImage: copiedNpub ? "checkmark" : "doc.on.doc"
                                     )
                                     .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Color.accentColor)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
                                 }
-                                .buttonStyle(.bordered)
-                                .controlSize(.small)
+                                .buttonStyle(.plain)
 
                                 if let inviteLink = state.myInviteLink {
                                     ShareLink(item: inviteLink) {
@@ -223,9 +227,12 @@ struct FriendsView: View {
                                             systemImage: "square.and.arrow.up"
                                         )
                                         .font(.caption.weight(.semibold))
+                                        .foregroundStyle(Color.white)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
                                     }
-                                    .buttonStyle(.borderedProminent)
-                                    .controlSize(.small)
+                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -596,6 +603,7 @@ private struct AddFriendSheet: View {
             }
             .navigationTitle(AppLocaleSupport.localizedString("friends_add_button", language: language))
             .navigationBarTitleDisplayMode(.inline)
+            .keyboardDismissSupport()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(AppLocaleSupport.localizedString("action_cancel", language: language)) {

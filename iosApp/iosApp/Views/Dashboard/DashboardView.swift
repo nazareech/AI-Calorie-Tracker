@@ -82,6 +82,7 @@ struct DashboardView: View {
                 mealsSection
             }
             .listStyle(.insetGrouped)
+            .keyboardDismissSupport(includeToolbar: false)
             .navigationTitle(AppLocaleSupport.localizedString("tab_dashboard", language: language))
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -265,9 +266,17 @@ struct DashboardView: View {
                     } label: {
                         Image(systemName: "arrow.uturn.backward")
                             .font(.subheadline.weight(.semibold))
-                            .frame(minWidth: 36)
+                            .foregroundStyle(
+                                (state.isLoggingWater || summary.waterConsumedMl == 0)
+                                    ? Color.secondary.opacity(0.5)
+                                    : Color.accentColor
+                            )
+                            .frame(minWidth: 40)
+                            .padding(.vertical, 8)
+                            .background(Color.secondary.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.plain)
                     .disabled(state.isLoggingWater || summary.waterConsumedMl == 0)
                     .accessibilityLabel(AppLocaleSupport.localizedString("action_undo", language: language))
                 }
@@ -282,10 +291,16 @@ struct DashboardView: View {
         } label: {
             Text("+\(amountMl) \(AppLocaleSupport.localizedString("unit_ml", language: language))")
                 .font(.caption.weight(.semibold))
+                .foregroundStyle(prominent ? Color.cyan : Color.primary)
                 .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(
+                    prominent ? Color.cyan.opacity(0.16) : Color.secondary.opacity(0.14),
+                    in: RoundedRectangle(cornerRadius: 8)
+                )
+                .contentShape(RoundedRectangle(cornerRadius: 8))
         }
-        .buttonStyle(.bordered)
-        .tint(prominent ? .cyan : .secondary)
+        .buttonStyle(.plain)
         .disabled(state.isLoggingWater)
     }
 
@@ -403,8 +418,13 @@ struct DashboardView: View {
                                 systemImage: MealInputSource.photoAi.systemImageName
                             )
                             .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 8))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.plain)
 
                         Button {
                             onAddMeal(.manual, state.selectedDate)
@@ -414,8 +434,13 @@ struct DashboardView: View {
                                 systemImage: MealInputSource.manual.systemImageName
                             )
                             .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.accentColor)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Color.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                            .contentShape(RoundedRectangle(cornerRadius: 8))
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.plain)
                     }
                 }
                 .frame(maxWidth: .infinity)
