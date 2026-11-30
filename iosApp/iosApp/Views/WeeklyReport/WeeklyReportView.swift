@@ -345,7 +345,7 @@ struct WeeklyReportView: View {
             .disabled(state.isGeneratingAiReport || state.localStats == nil)
 
             if let report = state.report {
-                MarkdownBlocksView(markdown: report.markdownReport)
+                MarkdownTextView(markdown: report.markdownReport)
                     .padding(.vertical, 4)
             }
         }
@@ -443,59 +443,4 @@ private struct WeeklyCalorieBarPoint: Identifiable {
     let calories: Int
     let isWithinTarget: Bool
     let hasMeals: Bool
-}
-
-private struct MarkdownBlocksView: View {
-    let markdown: String
-
-    private var lines: [String] {
-        markdown
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, rawLine in
-                renderedLine(rawLine)
-            }
-        }
-        .textSelection(.enabled)
-    }
-
-    @ViewBuilder
-    private func renderedLine(_ line: String) -> some View {
-        if line.hasPrefix("### ") {
-            inlineMarkdownText(String(line.dropFirst(4)))
-                .font(.subheadline.bold())
-                .padding(.top, 4)
-        } else if line.hasPrefix("## ") {
-            inlineMarkdownText(String(line.dropFirst(3)))
-                .font(.headline)
-                .padding(.top, 6)
-        } else if line.hasPrefix("# ") {
-            inlineMarkdownText(String(line.dropFirst(2)))
-                .font(.title3.bold())
-                .padding(.top, 6)
-        } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
-            HStack(alignment: .top, spacing: 6) {
-                Text("•")
-                    .font(.body.bold())
-                    .foregroundStyle(Color.accentColor)
-                inlineMarkdownText(String(line.dropFirst(2)))
-                    .font(.body)
-            }
-        } else {
-            inlineMarkdownText(line)
-                .font(.body)
-        }
-    }
-
-    private func inlineMarkdownText(_ text: String) -> Text {
-        if let attributed = try? AttributedString(markdown: text) {
-            return Text(attributed)
-        }
-        return Text(text)
-    }
 }
