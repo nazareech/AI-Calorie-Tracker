@@ -10,6 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
+import com.nazareech.nutrikey.shared.core.media.AndroidExifOrientation
 import com.nazareech.nutrikey.shared.core.media.MealPhotoStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -50,13 +51,43 @@ object LocalImageLoader {
         decodeDownsampled(bytes, maxDimensionPx)
     }
 
+    /**
+     * Reads raw bytes from a picked content [Uri] and immediately bakes any non-normal EXIF
+     * orientation into upright JPEG pixels so previews, AI payloads, and saved photos all
+     * share identical upright orientation.
+     */
     suspend fun readUriBytes(
         context: Context,
         uri: Uri,
     ): ByteArray? = withContext(Dispatchers.IO) {
         runCatching {
-            context.contentResolver.openInputStream(uri)?.use { stream -> stream.readBytes() }
+            val raw = context.contentResolver.openInputStream(uri)?.use { stream -> stream.readBytes() }
+                ?: return@runCatching null
+            AndroidExifOrientation.normalizeBytesOrientation(raw)
         }.getOrNull()
+    }
+
+    /**
+     * Reads a temporary camera capture [File], normalizes EXIF orientation directly from the
+     * file metadata into upright JPEG bytes, and deletes the temporary capture file.
+     */
+    suspend fun readCameraCaptureBytes(
+        file: File,
+    ): ByteArray? = withContext(Dispatchers.IO) {
+        try {
+            if (!file.exists() || !file.isFile) return@withContext null
+            val orientation = AndroidExifOrientation.readOrientation(file)
+            val raw = file.readBytes()
+            if (raw.isEmpty()) return@withContext null
+            AndroidExifOrientation.normalizeBytesOrientation(
+                rawBytes = raw,
+                orientationHint = orientation,
+            )
+        } catch (_: Throwable) {
+            null
+        } finally {
+            runCatching { file.delete() }
+        }
     }
 
     fun createCameraCaptureTarget(context: Context): Pair<Uri, File> {
@@ -72,6 +103,7 @@ object LocalImageLoader {
 
     private fun decodeDownsampled(bytes: ByteArray, maxDimensionPx: Int): ImageBitmap? {
         if (bytes.isEmpty()) return null
+        val orientation = AndroidExifOrientation.readOrientation(bytes)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -84,7 +116,13 @@ object LocalImageLoader {
         }
 
         val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)?.asImageBitmap()
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions)
+            ?: return null
+        val oriented = AndroidExifOrientation.applyOrientation(decoded, orientation)
+        if (oriented !== decoded && !decoded.isRecycled) {
+            decoded.recycle()
+        }
+        return oriented.asImageBitmap()
     }
 }
 

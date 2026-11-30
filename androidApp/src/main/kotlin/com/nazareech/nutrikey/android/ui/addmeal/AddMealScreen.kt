@@ -97,9 +97,7 @@ import com.nazareech.nutrikey.shared.presentation.addmeal.AddMealStep
 import com.nazareech.nutrikey.shared.presentation.addmeal.AddMealUiState
 import com.nazareech.nutrikey.shared.presentation.addmeal.AddMealViewModel
 import com.nazareech.nutrikey.shared.presentation.common.PresentationAiError
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.compose.getKoin
 import java.io.File
 import java.util.Locale
@@ -155,9 +153,7 @@ fun AddMealScreen(
         pendingCameraFile = null
         if (success && file != null) {
             coroutineScope.launch {
-                val bytes = withContext(Dispatchers.IO) {
-                    runCatching { file.readBytes() }.getOrNull().also { file.delete() }
-                }
+                val bytes = LocalImageLoader.readCameraCaptureBytes(file)
                 if (bytes != null && bytes.isNotEmpty()) {
                     selectedPhotoBytes = bytes
                     viewModel.clearError()

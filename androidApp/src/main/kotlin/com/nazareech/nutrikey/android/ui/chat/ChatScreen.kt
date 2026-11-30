@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nazareech.nutrikey.android.R
+import com.nazareech.nutrikey.android.ui.common.MarkdownText
 import com.nazareech.nutrikey.android.ui.common.rememberKmpViewModel
 import com.nazareech.nutrikey.android.ui.common.toLocalizedMessage
 import com.nazareech.nutrikey.shared.domain.model.ChatMessage
@@ -378,11 +379,19 @@ private fun ChatMessageBubble(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = message.content,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = textColor,
-                )
+                if (isUser) {
+                    Text(
+                        text = message.content,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = textColor,
+                    )
+                } else {
+                    MarkdownText(
+                        markdown = message.content,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = textColor,
+                    )
+                }
                 val providerType = message.providerType
                 if (!isUser && providerType != null) {
                     Text(
